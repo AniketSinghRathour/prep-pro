@@ -36,6 +36,23 @@ const memoryDb = {
   ] as Array<{ id: string; userId: string; fact: string; subject?: string | null; createdAt: string }>,
 };
 
+export async function ensureDefaultUser(userId = 'default_user') {
+  try {
+    await prisma.user.upsert({
+      where: { id: userId },
+      update: {},
+      create: {
+        id: userId,
+        name: 'PrepPro Scholar',
+        targetExam: 'JEE / NEET / CBSE',
+        theme: 'light',
+      },
+    });
+  } catch (err) {
+    // Graceful fallback
+  }
+}
+
 // ----------------------------------------------------
 // CONCEPTS (Spaced Repetition)
 // ----------------------------------------------------
@@ -44,6 +61,7 @@ export async function getDbConcepts(userId = 'default_user') {
   const dbOk = await isDatabaseAvailable();
   if (dbOk) {
     try {
+      await ensureDefaultUser(userId);
       const items = await prisma.concept.findMany({
         where: { userId },
         orderBy: { nextReview: 'asc' },
@@ -93,6 +111,7 @@ export async function createDbConcept(data: {
   const dbOk = await isDatabaseAvailable();
   if (dbOk) {
     try {
+      await ensureDefaultUser(userId);
       return await prisma.concept.create({
         data: {
           userId,
@@ -214,6 +233,7 @@ export async function createDbSession(data: {
   const dbOk = await isDatabaseAvailable();
   if (dbOk) {
     try {
+      await ensureDefaultUser(userId);
       return await prisma.studySession.create({
         data: {
           userId,
@@ -267,6 +287,7 @@ export async function addDbMemories(facts: string[], subject?: string, userId = 
   const dbOk = await isDatabaseAvailable();
   if (dbOk) {
     try {
+      await ensureDefaultUser(userId);
       const created = [];
       for (const fact of cleanFacts) {
         const item = await prisma.studentMemory.create({
@@ -344,6 +365,7 @@ export async function createDbConversation(title = 'New Conversation', userId = 
   const dbOk = await isDatabaseAvailable();
   if (dbOk) {
     try {
+      await ensureDefaultUser(userId);
       return await prisma.conversation.create({
         data: { userId, title },
         include: { messages: true, attachments: true },

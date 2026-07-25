@@ -122,7 +122,7 @@ export default function Settings() {
 
         {!isConnected && (
           <div style={{ padding: '12px 14px', borderRadius: 8, background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.25)', fontSize: 12.5, color: 'var(--text-2)', lineHeight: 1.6 }}>
-            <strong style={{ color: 'var(--amber)' }}>Pro Tip:</strong> Run <code style={{ fontFamily: 'JetBrains Mono', background: 'var(--bg-3)', padding: '2px 6px', borderRadius: 4 }}>docker compose up -d</code> to launch the pre-configured <code style={{ fontFamily: 'JetBrains Mono' }}>pgvector/pgvector:pg16</code> container, or set your production PostgreSQL connection string in <code style={{ fontFamily: 'JetBrains Mono' }}>DATABASE_URL</code>.
+            <strong style={{ color: 'var(--amber)' }}>Pro Tip:</strong> Add your Neon Serverless PostgreSQL connection string to <code style={{ fontFamily: 'JetBrains Mono', background: 'var(--bg-3)', padding: '2px 6px', borderRadius: 4 }}>DATABASE_URL</code> in <code style={{ fontFamily: 'JetBrains Mono' }}>.env.local</code>. Neon natively supports <code style={{ fontFamily: 'JetBrains Mono' }}>pgvector</code>.
           </div>
         )}
       </div>

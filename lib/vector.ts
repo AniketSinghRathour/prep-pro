@@ -95,6 +95,11 @@ export async function saveVectorEmbedding(params: {
   const dbOk = await isDatabaseAvailable();
   if (dbOk) {
     try {
+      await prisma.user.upsert({
+        where: { id: userId },
+        update: {},
+        create: { id: userId, name: 'PrepPro Scholar', targetExam: 'JEE / NEET / CBSE' },
+      }).catch(() => {});
       const id = `vec_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
       // Insert with raw pgvector casting
       await prisma.$executeRawUnsafe(

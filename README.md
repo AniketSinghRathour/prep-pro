@@ -34,13 +34,11 @@ PrepPro is an enterprise-grade, AI-powered study platform engineered for competi
 ## 🛠️ Technology Stack
 
 - **Framework:** Next.js 16 (React 19, App Router)
-- **Database:** PostgreSQL 16
-- **Vector Search:** `pgvector` extension (Cosine distance `<=>` semantic queries)
+- **Database:** Serverless PostgreSQL (Neon) with native `pgvector`
 - **ORM:** Prisma 6.4.1
 - **Styling:** Curated Vanilla CSS Variables & Modern Glassmorphism Design System
 - **Icons:** Lucide React
 - **AI Integrations:** OpenRouter API, Google Gemini API, ElevenLabs API
-- **Containerization:** Docker & Docker Compose (`pgvector/pgvector:pg16`)
 
 ---
 
@@ -48,7 +46,7 @@ PrepPro is an enterprise-grade, AI-powered study platform engineered for competi
 
 ### 1. Prerequisites
 - Node.js (v18+ or v20+ recommended)
-- Docker (optional, for local PostgreSQL + pgvector)
+- A Neon PostgreSQL database with `pgvector` enabled
 
 ### 2. Quick Setup
 
@@ -56,17 +54,15 @@ PrepPro is an enterprise-grade, AI-powered study platform engineered for competi
 # 1. Install dependencies
 npm install
 
-# 2. Start PostgreSQL with pgvector (Docker)
-docker compose up -d
-
-# 3. Configure environment
+# 2. Configure environment
+# Copy template and add your Neon DATABASE_URL and API keys
 cp .env.example .env.local
 
-# 4. Generate Prisma Client & Run Database Migrations
+# 3. Generate Prisma Client & Push Schema to Neon
 npx prisma generate
 npx prisma db push
 
-# 5. Start development server
+# 4. Start development server
 npm run dev
 ```
 
