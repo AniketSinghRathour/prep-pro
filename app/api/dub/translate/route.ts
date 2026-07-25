@@ -55,7 +55,7 @@ export async function POST(req: Request) {
     formData.append('target_lang', targetLangCode);
     formData.append('num_speakers', '0'); // auto-detect speakers
     formData.append('watermark', 'true'); // Required for free-tier; set to 'false' on Creator+ plans
-    formData.append('end_time', '5'); // Limit to first 20 seconds (~500 credits)
+    formData.append('end_time', '20'); // Limit to first 20 seconds (~500 credits)
 
     const response = await fetch('https://api.elevenlabs.io/v1/dubbing', {
       method: 'POST',

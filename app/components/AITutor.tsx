@@ -3,10 +3,10 @@ import { useState, useRef, useEffect, useCallback, memo } from 'react';
 import { SUBJECTS } from '../../lib/store';
 import {
   Conversation, ChatMessage, ChatAttachment,
-  createConversation, getAllConversations, getConversation,
-  updateConversation, deleteConversation, autoTitle,
+  createConversation, getAllConversations, appendMessageToConversation,
+  deleteConversation, autoTitle,
 } from '../../lib/chatStore';
-import { getMemories, addMemories, deleteMemory, MemoryItem } from '../../lib/memory';
+import { fetchMemories, addMemories, deleteMemory, MemoryItem } from '../../lib/memory';
 import {
   MessageSquare, Plus, Trash2, Brain, Paperclip, Mic, MicOff,
   Volume2, VolumeX, Send, PanelLeftClose, PanelLeftOpen, Pencil, Check, X, Loader2
@@ -30,7 +30,7 @@ function formatResponse(text: string) {
     .replace(/\n/g, '<br/>');
 }
 
-interface ContentSegment { type: 'text' | 'code' | 'image-desc' | 'image-url' | 'math-block'; content: string; language?: string; url?: string; }
+interface ContentSegment { type: 'text' | 'code' | 'image-url' | 'math-block'; content: string; language?: string; url?: string; }
 
 function parseMessageContent(content: string | any[]): ContentSegment[] {
   if (typeof content !== 'string') {
@@ -53,13 +53,12 @@ function parseMessageContent(content: string | any[]): ContentSegment[] {
 }
 
 function extractInlineSegments(text: string, segments: ContentSegment[]) {
-  const pattern = /\[IMAGE:\s*([\s\S]*?)\]|!\[([^\]]*)\]\(([^)]+)\)|\$\$([\s\S]*?)\$\$/g;
+  const pattern = /!\[([^\]]*)\]\(([^)]+)\)|\$\$([\s\S]*?)\$\$/g;
   let last = 0, m;
   while ((m = pattern.exec(text)) !== null) {
     if (m.index > last) { const before = text.slice(last, m.index).trim(); if (before) segments.push({ type: 'text', content: before }); }
-    if (m[1] !== undefined) segments.push({ type: 'image-desc', content: m[1].trim() });
-    else if (m[3] !== undefined) segments.push({ type: 'image-url', content: (m[2] || '').trim(), url: m[3].trim() });
-    else if (m[4] !== undefined) segments.push({ type: 'math-block', content: m[4].trim() });
+    if (m[2] !== undefined) segments.push({ type: 'image-url', content: (m[1] || '').trim(), url: m[2].trim() });
+    else if (m[3] !== undefined) segments.push({ type: 'math-block', content: m[3].trim() });
     last = m.index + m[0].length;
   }
   if (last < text.length) { const r = text.slice(last).trim(); if (r) segments.push({ type: 'text', content: r }); }
@@ -82,39 +81,7 @@ const ImageBlock = memo(function ImageBlock({ src, alt }: { src: string; alt: st
   );
 });
 
-const GeneratedImageBlock = memo(function GeneratedImageBlock({ prompt }: { prompt: string }) {
-  const [status, setStatus]   = useState<'loading' | 'loaded' | 'error'>('loading');
-  const [imageUrl, setImageUrl] = useState<string | null>(null);
-  const [retry, setRetry]     = useState(0);
 
-  useEffect(() => {
-    let cancelled = false; setStatus('loading'); setImageUrl(null);
-    const ctrl = new AbortController(); const timeout = setTimeout(() => ctrl.abort(), 30000);
-    fetch('/api/image', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt }), signal: ctrl.signal })
-      .then(r => r.json())
-      .then(d => { clearTimeout(timeout); if (cancelled) return; if (d.url) setImageUrl(d.url); else setStatus('error'); })
-      .catch(() => { clearTimeout(timeout); if (!cancelled) setStatus('error'); });
-    return () => { cancelled = true; clearTimeout(timeout); ctrl.abort(); };
-  }, [prompt, retry]);
-
-  return (
-    <div style={{ margin: '12px 0', borderRadius: 10, overflow: 'hidden', border: '1px solid var(--border)', background: 'var(--surface)' }}>
-      <div style={{ position: 'relative', width: '100%', minHeight: status === 'loaded' ? 'auto' : 160, background: 'var(--bg-3)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 10 }}>
-        {status === 'loading' && <><div style={{ width: 24, height: 24, border: '2px solid var(--border)', borderTopColor: 'var(--accent)', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} /><span style={{ fontSize: 11, color: 'var(--text-3)' }}>Generating illustration...</span></>}
-        {status === 'error' && (<><p style={{ fontSize: 12, color: 'var(--text-3)', textAlign: 'center', padding: '0 16px' }}>{prompt}</p>{retry < 2 && <button onClick={() => setRetry(c => c + 1)} style={{ padding: '4px 12px', borderRadius: 6, border: '1px solid var(--border)', background: 'var(--surface-2)', color: 'var(--text-2)', cursor: 'pointer', fontSize: 11 }}>Retry</button>}</>)}
-        {imageUrl && status !== 'error' && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={imageUrl} alt={prompt} style={{ width: '100%', height: 'auto', display: status === 'loaded' ? 'block' : 'none', maxHeight: 360, objectFit: 'contain' }}
-            loading="lazy" onLoad={() => setStatus('loaded')} onError={() => setStatus('error')} />
-        )}
-      </div>
-      <div style={{ padding: '8px 12px', borderTop: '1px solid var(--border)' }}>
-        <div className="section-label" style={{ color: 'var(--accent-h)', marginBottom: 2 }}>AI Illustration</div>
-        <p style={{ fontSize: 11.5, color: 'var(--text-3)', margin: 0 }}>{prompt}</p>
-      </div>
-    </div>
-  );
-});
 
 function MessageContent({ content, isUser }: { content: string; isUser: boolean }) {
   if (isUser) return <div className="prose-ai" style={{ color: 'white', fontSize: 13.5 }} dangerouslySetInnerHTML={{ __html: `<p>${formatResponse(content)}</p>` }} />;
@@ -130,7 +97,6 @@ function MessageContent({ content, isUser }: { content: string; isUser: boolean 
             </pre>
           </div>
         );
-        if (seg.type === 'image-desc') return <GeneratedImageBlock key={`img-${i}`} prompt={seg.content} />;
         if (seg.type === 'image-url') return <ImageBlock key={i} src={seg.url!} alt={seg.content} />;
         if (seg.type === 'math-block') return (
           <div key={i} style={{ margin: '10px 0', padding: '14px 18px', background: 'var(--bg-3)', borderRadius: 8, border: '1px solid var(--border)', fontFamily: 'JetBrains Mono, serif', fontSize: 15, textAlign: 'center', overflowX: 'auto', letterSpacing: '0.5px' }}>
@@ -175,11 +141,30 @@ export default function AITutor() {
   const inputRef  = useRef<HTMLTextAreaElement>(null);
   const fileRef   = useRef<HTMLInputElement>(null);
 
+  const loadConversation = useCallback((id: string, list?: Conversation[]) => {
+    const pool = list || conversations;
+    const convo = pool.find(c => c.id === id);
+    if (!convo) return;
+    setActiveConvoId(id);
+    setMessages(convo.messages.map(m => ({ ...m, timestamp: new Date(m.createdAt || m.timestamp || Date.now()) })));
+    setAttachments(convo.attachments || []);
+    setPendingFile(null);
+    setEditingTitle(false);
+  }, [conversations]);
+
   useEffect(() => {
-    const all = getAllConversations();
-    setConversations(all);
-    if (all.length > 0) loadConversation(all[0].id);
-    setMemoriesState(getMemories());
+    let active = true;
+    getAllConversations().then(all => {
+      if (!active) return;
+      setConversations(all);
+      if (all.length > 0) {
+        loadConversation(all[0].id, all);
+      }
+    });
+
+    fetchMemories().then(mems => {
+      if (active) setMemoriesState(mems);
+    });
 
     if (typeof window !== 'undefined' && ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
       const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
@@ -198,41 +183,32 @@ export default function AITutor() {
       };
       recognitionRef.current.onend = () => setIsListening(false);
     }
-  }, []);
+    return () => { active = false; };
+  }, [loadConversation]);
 
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
 
-  const loadConversation = (id: string) => {
-    const convo = getConversation(id); if (!convo) return;
-    setActiveConvoId(id);
-    setMessages(convo.messages.map(m => ({ ...m, timestamp: new Date(m.timestamp) })));
-    setAttachments(convo.attachments || []);
-    setPendingFile(null); setEditingTitle(false);
-  };
-
-  const handleNewChat = () => {
-    const convo = createConversation();
-    setConversations([convo, ...conversations]);
-    setActiveConvoId(convo.id); setMessages([]); setAttachments([]);
-    setPendingFile(null); setEditingTitle(false);
+  const handleNewChat = async () => {
+    const convo = await createConversation();
+    setConversations(prev => [convo, ...prev]);
+    setActiveConvoId(convo.id);
+    setMessages([]);
+    setAttachments([]);
+    setPendingFile(null);
+    setEditingTitle(false);
     inputRef.current?.focus();
   };
 
-  const handleDeleteConvo = (id: string, e: React.MouseEvent) => {
+  const handleDeleteConvo = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    deleteConversation(id);
-    const updated = conversations.filter(c => c.id !== id); setConversations(updated);
-    if (activeConvoId === id) { if (updated.length > 0) loadConversation(updated[0].id); else handleNewChat(); }
+    await deleteConversation(id);
+    const updated = conversations.filter(c => c.id !== id);
+    setConversations(updated);
+    if (activeConvoId === id) {
+      if (updated.length > 0) loadConversation(updated[0].id, updated);
+      else handleNewChat();
+    }
   };
-
-  const saveCurrentMessages = useCallback((msgs: DisplayMessage[], atts?: ChatAttachment[]) => {
-    if (!activeConvoId) return;
-    const chatMsgs: ChatMessage[] = msgs.map(m => ({ role: m.role, content: m.content, timestamp: m.timestamp.toISOString() }));
-    const updates: any = { messages: chatMsgs };
-    if (atts) updates.attachments = atts;
-    updateConversation(activeConvoId, updates);
-    setConversations(getAllConversations());
-  }, [activeConvoId]);
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]; if (!file) return;
@@ -241,11 +217,24 @@ export default function AITutor() {
       const formData = new FormData(); formData.append('file', file);
       const res  = await fetch('/api/tutor/upload', { method: 'POST', body: formData });
       const data = await res.json();
-      if (data.error) { alert(data.error); } else {
+      if (data.error) {
+        alert(data.error);
+      } else {
         const att: ChatAttachment = { filename: data.filename, text: data.text, pageCount: data.pageCount };
         setPendingFile({ filename: data.filename, text: data.text });
-        const newAtts = [...attachments, att]; setAttachments(newAtts);
-        if (activeConvoId) saveCurrentMessages(messages, newAtts);
+        setAttachments(prev => [...prev, att]);
+        // Index into pgvector for semantic knowledge retrieval
+        fetch('/api/vector', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'index',
+            title: data.filename,
+            content: data.text.slice(0, 3000),
+            subject: subject !== 'Auto-detect' ? subject : undefined,
+            source: 'upload',
+          }),
+        }).catch(() => {});
       }
     } catch { alert('Failed to upload file.'); }
     setUploadingFile(false);
@@ -253,46 +242,110 @@ export default function AITutor() {
   };
 
   const extractMemories = async (msgs: DisplayMessage[]) => {
-    if (msgs.length < 6 || msgs.length % 5 !== 0) return;
+    if (msgs.length < 4) return;
     try {
-      const res  = await fetch('/api/tutor/memory', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: msgs.map(m => ({ role: m.role, content: m.content })) }) });
+      const res  = await fetch('/api/tutor/memory', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: msgs.map(m => ({ role: m.role, content: m.content })) }),
+      });
       const data = await res.json();
-      if (data.facts?.length > 0) { addMemories(data.facts, subject !== 'Auto-detect' ? subject : undefined); setMemoriesState(getMemories()); }
+      if (data.facts?.length > 0) {
+        const added = await addMemories(data.facts, subject !== 'Auto-detect' ? subject : undefined);
+        setMemoriesState(prev => [...added, ...prev]);
+      }
     } catch {}
   };
 
   const send = async (text?: string) => {
-    const msg = (text || input).trim(); if (!msg || loading) return;
+    const msg = (text || input).trim();
+    if (!msg || loading) return;
+
     let convoId = activeConvoId;
-    if (!convoId) { const convo = createConversation(autoTitle(msg)); setConversations(prev => [convo, ...prev.filter(c => c.id !== convo.id)]); convoId = convo.id; setActiveConvoId(convoId); }
+    if (!convoId) {
+      const convo = await createConversation(autoTitle(msg));
+      setConversations(prev => [convo, ...prev]);
+      convoId = convo.id;
+      setActiveConvoId(convoId);
+    }
 
     const userMsg: DisplayMessage = { role: 'user', content: msg, timestamp: new Date() };
     const newMessages = [...messages, userMsg];
-    setMessages(newMessages); setInput(''); setLoading(true);
+    setMessages(newMessages);
+    setInput('');
+    setLoading(true);
 
-    if (newMessages.filter(m => m.role === 'user').length === 1) {
-      const title = autoTitle(msg); updateConversation(convoId, { title }); setConversations(getAllConversations());
+    if (convoId) {
+      await appendMessageToConversation(convoId, 'user', msg);
     }
 
     try {
-      const apiMessages  = newMessages.map(m => ({ role: m.role, content: m.content }));
-      const fileContext  = attachments.length > 0 ? attachments.map(a => `[File: ${a.filename}]\n${a.text}`).join('\n\n---\n\n') : undefined;
-      const memoryFacts  = getMemories().map(m => m.fact);
-      const res  = await fetch('/api/tutor', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: apiMessages, subject: subject !== 'Auto-detect' ? subject : undefined, memories: memoryFacts.length > 0 ? memoryFacts : undefined, fileContext }) });
-      const data = await res.json();
-      let replyContent: string;
-      if (data.error?.includes('Ollama') || data.error?.includes('ECONNREFUSED')) {
-        setApiKeyMissing(true);
-        replyContent = '**Ollama not detected.** Start it with:\n\n`ollama serve`\n\nEnsure the model is available: `ollama pull gemma3:4b`';
-      } else {
-        replyContent = data.reply || data.error || 'Could not get a response.';
+      const apiMessages = newMessages.map(m => ({ role: m.role, content: m.content }));
+
+      // pgvector semantic similarity search grounding
+      let vectorContext = '';
+      try {
+        const vRes = await fetch('/api/vector', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'search',
+            query: msg,
+            limit: 3,
+            subject: subject !== 'Auto-detect' ? subject : undefined,
+          }),
+        });
+        if (vRes.ok) {
+          const vData = await vRes.json();
+          if (vData.results && vData.results.length > 0) {
+            vectorContext = vData.results
+              .map((r: any) => `[Source: ${r.title}]\n${r.content}`)
+              .join('\n\n---\n\n');
+          }
+        }
+      } catch (e) {
+        console.warn('pgvector search notice:', e);
       }
-      const finalMessages = [...newMessages, { role: 'assistant' as const, content: replyContent, timestamp: new Date() }];
-      setMessages(finalMessages); saveCurrentMessages(finalMessages, attachments);
+
+      let combinedContext = attachments.length > 0
+        ? attachments.map(a => `[File: ${a.filename}]\n${a.text}`).join('\n\n---\n\n')
+        : '';
+      if (vectorContext) {
+        combinedContext = combinedContext
+          ? `${combinedContext}\n\n[pgvector Grounding Knowledge]:\n${vectorContext}`
+          : `[pgvector Grounding Knowledge]:\n${vectorContext}`;
+      }
+
+      const memoryFacts = memories.map(m => m.fact);
+      const res = await fetch('/api/tutor', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          messages: apiMessages,
+          subject: subject !== 'Auto-detect' ? subject : undefined,
+          memories: memoryFacts.length > 0 ? memoryFacts : undefined,
+          fileContext: combinedContext || undefined,
+        }),
+      });
+
+      const data = await res.json();
+      const replyContent = data.reply || data.error || 'Could not get a response.';
+      const finalMessages = [
+        ...newMessages,
+        { role: 'assistant' as const, content: replyContent, timestamp: new Date() },
+      ];
+      setMessages(finalMessages);
+
+      if (convoId) {
+        await appendMessageToConversation(convoId, 'assistant', replyContent);
+      }
       extractMemories(finalMessages);
     } catch {
-      const finalMessages = [...newMessages, { role: 'assistant' as const, content: 'Network error. Please check your connection.', timestamp: new Date() }];
-      setMessages(finalMessages); saveCurrentMessages(finalMessages, attachments);
+      const finalMessages = [
+        ...newMessages,
+        { role: 'assistant' as const, content: 'Network error. Please check your connection.', timestamp: new Date() },
+      ];
+      setMessages(finalMessages);
     }
     setLoading(false);
   };
@@ -319,7 +372,8 @@ export default function AITutor() {
 
   const handleRenameConvo = () => {
     if (!activeConvoId || !titleInput.trim()) return;
-    updateConversation(activeConvoId, { title: titleInput.trim() }); setConversations(getAllConversations()); setEditingTitle(false);
+    setConversations(prev => prev.map(c => c.id === activeConvoId ? { ...c, title: titleInput.trim() } : c));
+    setEditingTitle(false);
   };
 
   const activeConvo = conversations.find(c => c.id === activeConvoId);
@@ -345,7 +399,7 @@ export default function AITutor() {
               : memories.slice(0, 15).map(m => (
                 <div key={m.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 6, padding: '4px 0', borderBottom: '1px solid var(--border)' }}>
                   <span style={{ fontSize: 11.5, color: 'var(--text-2)', lineHeight: 1.4 }}>{m.fact}</span>
-                  <button onClick={() => { deleteMemory(m.id); setMemoriesState(getMemories()); }}
+                  <button onClick={async () => { await deleteMemory(m.id); setMemoriesState(prev => prev.filter(x => x.id !== m.id)); }}
                     style={{ background: 'none', border: 'none', color: 'var(--text-3)', cursor: 'pointer', flexShrink: 0, padding: 2 }}>
                     <X size={11} />
                   </button>
@@ -423,7 +477,7 @@ export default function AITutor() {
             {attachments.map((att, i) => (
               <div key={i} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '3px 10px', borderRadius: 100, background: 'var(--accent-dim)', border: '1px solid rgba(109,94,245,0.2)', fontSize: 11.5, color: 'var(--accent-h)' }}>
                 <Paperclip size={11} /> {att.filename}{att.pageCount ? ` (${att.pageCount}p)` : ''}
-                <button onClick={() => { const na = attachments.filter((_, j) => j !== i); setAttachments(na); if (activeConvoId) saveCurrentMessages(messages, na); }}
+                <button onClick={() => { const na = attachments.filter((_, j) => j !== i); setAttachments(na); }}
                   style={{ background: 'none', border: 'none', color: 'var(--text-3)', cursor: 'pointer', padding: 1, display: 'flex' }}><X size={10} /></button>
               </div>
             ))}

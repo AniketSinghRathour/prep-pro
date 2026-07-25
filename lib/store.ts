@@ -13,14 +13,20 @@ export interface Concept {
 }
 
 export interface StudySession {
-  id: string; conceptId: string; date: Date; quality: number; timeSpent: number;
+  id: string;
+  subject: string;
+  duration: number; // in seconds
+  quality?: number;
+  date: Date | string;
 }
 
 // SM-2 Spaced Repetition Algorithm
 export function calculateNextReview(concept: Concept, quality: number): Concept {
   let { interval, easeFactor, repetitions } = concept;
-  if (quality < 3) { repetitions = 0; interval = 1; }
-  else {
+  if (quality < 3) {
+    repetitions = 0;
+    interval = 1;
+  } else {
     if (repetitions === 0) interval = 1;
     else if (repetitions === 1) interval = 6;
     else interval = Math.round(interval * easeFactor);
@@ -29,21 +35,147 @@ export function calculateNextReview(concept: Concept, quality: number): Concept 
   easeFactor = Math.max(1.3, easeFactor + 0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02));
   const nextReview = new Date();
   nextReview.setDate(nextReview.getDate() + interval);
-  return { ...concept, interval, easeFactor, repetitions, quality, nextReview, lastStudied: new Date() };
+  return {
+    ...concept,
+    interval,
+    easeFactor,
+    repetitions,
+    quality,
+    nextReview,
+    lastStudied: new Date(),
+  };
 }
 
-export function getStorageData<T>(key: string, defaultValue: T): T {
-  if (typeof window === 'undefined') return defaultValue;
-  try { const item = localStorage.getItem(key); return item ? JSON.parse(item) : defaultValue; }
-  catch { return defaultValue; }
+// ---------------------------------------------------------------------------
+// Database API Accessors (replaces browser localStorage with PostgreSQL DB)
+// ---------------------------------------------------------------------------
+
+export async function fetchConcepts(): Promise<Concept[]> {
+  try {
+    const res = await fetch('/api/concepts', { cache: 'no-store' });
+    if (!res.ok) throw new Error('Failed to fetch concepts');
+    const data = await res.json();
+    return (data.concepts || []).map((c: any) => ({
+      ...c,
+      lastStudied: new Date(c.lastStudied),
+      nextReview: new Date(c.nextReview),
+    }));
+  } catch (err) {
+    console.error('fetchConcepts error:', err);
+    return [];
+  }
 }
 
-export function setStorageData<T>(key: string, data: T): void {
-  if (typeof window === 'undefined') return;
-  localStorage.setItem(key, JSON.stringify(data));
+export async function createConcept(input: {
+  name: string;
+  subject: string;
+  topic: string;
+  notes?: string;
+}): Promise<Concept | null> {
+  try {
+    const res = await fetch('/api/concepts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    });
+    if (!res.ok) throw new Error('Failed to create concept');
+    const data = await res.json();
+    return {
+      ...data.concept,
+      lastStudied: new Date(data.concept.lastStudied),
+      nextReview: new Date(data.concept.nextReview),
+    };
+  } catch (err) {
+    console.error('createConcept error:', err);
+    return null;
+  }
 }
 
-export const SUBJECTS = ['Physics', 'Chemistry', 'Mathematics', 'Biology', 'History', 'Geography', 'English', 'Computer Science', 'Economics'];
+export async function updateConceptReview(
+  conceptId: string,
+  quality: number
+): Promise<Concept | null> {
+  try {
+    const res = await fetch('/api/concepts', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ conceptId, quality }),
+    });
+    if (!res.ok) throw new Error('Failed to update review');
+    const data = await res.json();
+    return {
+      ...data.concept,
+      lastStudied: new Date(data.concept.lastStudied),
+      nextReview: new Date(data.concept.nextReview),
+    };
+  } catch (err) {
+    console.error('updateConceptReview error:', err);
+    return null;
+  }
+}
+
+export async function deleteConcept(conceptId: string): Promise<boolean> {
+  try {
+    const res = await fetch(`/api/concepts?id=${encodeURIComponent(conceptId)}`, {
+      method: 'DELETE',
+    });
+    return res.ok;
+  } catch (err) {
+    console.error('deleteConcept error:', err);
+    return false;
+  }
+}
+
+export async function fetchSessions(): Promise<StudySession[]> {
+  try {
+    const res = await fetch('/api/sessions', { cache: 'no-store' });
+    if (!res.ok) throw new Error('Failed to fetch sessions');
+    const data = await res.json();
+    return (data.sessions || []).map((s: any) => ({
+      ...s,
+      date: new Date(s.date),
+    }));
+  } catch (err) {
+    console.error('fetchSessions error:', err);
+    return [];
+  }
+}
+
+export async function recordSession(session: {
+  subject: string;
+  duration: number;
+  quality?: number;
+  date?: string | Date;
+}): Promise<StudySession | null> {
+  try {
+    const res = await fetch('/api/sessions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(session),
+    });
+    if (!res.ok) throw new Error('Failed to record session');
+    const data = await res.json();
+    return {
+      ...data.session,
+      date: new Date(data.session.date),
+    };
+  } catch (err) {
+    console.error('recordSession error:', err);
+    return null;
+  }
+}
+
+export const SUBJECTS = [
+  'Physics',
+  'Chemistry',
+  'Mathematics',
+  'Biology',
+  'History',
+  'Geography',
+  'English',
+  'Computer Science',
+  'Economics',
+];
 
 export const TOPICS: Record<string, string[]> = {
   Physics: ['Mechanics', 'Thermodynamics', 'Electrostatics', 'Magnetism', 'Optics', 'Modern Physics', 'Waves & Sound'],

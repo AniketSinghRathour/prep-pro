@@ -1,6 +1,15 @@
 'use client';
 import { useState, useEffect } from 'react';
-import { Concept, calculateNextReview, getStorageData, setStorageData, SUBJECTS, TOPICS } from '../../lib/store';
+import {
+  Concept,
+  calculateNextReview,
+  fetchConcepts,
+  createConcept,
+  updateConceptReview,
+  deleteConcept,
+  SUBJECTS,
+  TOPICS
+} from '../../lib/store';
 import {
   BrainCircuit, Plus, BarChart2, Clock, CheckCircle2,
   Percent, Trash2, ChevronDown, ChevronUp, Loader2, BookOpen
@@ -23,6 +32,7 @@ interface ConceptCard {
 
 export default function SpacedRepetition() {
   const [concepts, setConcepts]     = useState<Concept[]>([]);
+  const [loading, setLoading]       = useState(true);
   const [view, setView]             = useState<'overview' | 'review' | 'add'>('overview');
   const [reviewIdx, setReviewIdx]   = useState(0);
   const [showAnswer, setShowAnswer] = useState(false);
@@ -34,35 +44,16 @@ export default function SpacedRepetition() {
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   useEffect(() => {
-    const saved = getStorageData<any[]>('concepts', []);
-    if (saved.length === 0) {
-      const now = new Date();
-      const yesterday = new Date(now); yesterday.setDate(yesterday.getDate() - 1);
-      const tomorrow  = new Date(now); tomorrow.setDate(tomorrow.getDate() + 1);
-      const dummyConcepts: Concept[] = [
-        { id:'1',  name:"Newton's First Law",       subject:'Physics',      topic:'Mechanics',            notes:'Law of Inertia',                    lastStudied:new Date(now.getTime()-2*86400000), nextReview:new Date(now.getTime()+5*86400000), interval:7,  easeFactor:2.6, repetitions:4, quality:5 },
-        { id:'2',  name:"Kinematics Equations",     subject:'Physics',      topic:'Mechanics',            notes:'v=u+at, s=ut+½at²',                lastStudied:new Date(now.getTime()-7*86400000), nextReview:yesterday,                         interval:6,  easeFactor:2.3, repetitions:3, quality:3 },
-        { id:'3',  name:"Ohm's Law",                subject:'Physics',      topic:'Electromagnetism',      notes:'V=IR',                             lastStudied:new Date(now.getTime()-14*86400000),nextReview:new Date(now.getTime()+10*86400000),interval:24, easeFactor:2.7, repetitions:6, quality:4 },
-        { id:'4',  name:"Mitochondria Function",    subject:'Biology',      topic:'Cell Biology',         notes:'ATP production via cellular respiration',lastStudied:new Date(now.getTime()-3*86400000), nextReview:new Date(now.getTime()+2*86400000), interval:5,  easeFactor:2.5, repetitions:3, quality:4 },
-        { id:'5',  name:"Mitosis vs Meiosis",       subject:'Biology',      topic:'Cell Biology',         notes:'Somatic vs Germ cells',             lastStudied:yesterday,                          nextReview:now,                               interval:1,  easeFactor:1.9, repetitions:1, quality:2 },
-        { id:'6',  name:"Photosynthesis Stages",    subject:'Biology',      topic:'Plant Physiology',     notes:'Light & Dark reactions',            lastStudied:yesterday,                          nextReview:tomorrow,                          interval:2,  easeFactor:2.4, repetitions:2, quality:4 },
-        { id:'7',  name:"Haber Process",            subject:'Chemistry',    topic:'Industrial Chemistry', notes:'N2 + 3H2 → 2NH3',                 lastStudied:new Date(now.getTime()-5*86400000), nextReview:yesterday,                         interval:4,  easeFactor:2.2, repetitions:2, quality:3 },
-        { id:'8',  name:"Le Chatelier's Principle", subject:'Chemistry',    topic:'Physical Chemistry',   notes:'Equilibrium shifts under stress',   lastStudied:new Date(now.getTime()-2*86400000), nextReview:new Date(now.getTime()+4*86400000), interval:6,  easeFactor:2.6, repetitions:3, quality:5 },
-        { id:'9',  name:"SN1 vs SN2 Reactions",     subject:'Chemistry',    topic:'Organic Chemistry',    notes:'Nucleophilic substitution mechanisms',lastStudied:now,                               nextReview:now,                               interval:1,  easeFactor:2.5, repetitions:0, quality:0 },
-        { id:'10', name:"Integration by Parts",     subject:'Mathematics',  topic:'Calculus',             notes:'ILATE rule',                        lastStudied:yesterday,                          nextReview:now,                               interval:1,  easeFactor:2.1, repetitions:1, quality:2 },
-        { id:'11', name:"Bayes' Theorem",           subject:'Mathematics',  topic:'Probability',          notes:"P(A|B) = P(B|A)P(A)/P(B)",         lastStudied:new Date(now.getTime()-10*86400000),nextReview:new Date(now.getTime()+5*86400000), interval:15, easeFactor:2.5, repetitions:4, quality:4 },
-        { id:'12', name:"Matrix Determinants",      subject:'Mathematics',  topic:'Algebra',              notes:'Cross-multiplication rule',          lastStudied:new Date(now.getTime()-30*86400000),nextReview:new Date(now.getTime()+20*86400000),interval:50, easeFactor:3.0, repetitions:8, quality:5 },
-        { id:'13', name:"El Niño Phenomenon",       subject:'Geography',    topic:'Climatology',          notes:'Warming of central/eastern Pacific', lastStudied:new Date(now.getTime()-2*86400000), nextReview:now,                               interval:2,  easeFactor:2.3, repetitions:2, quality:3 },
-        { id:'14', name:"Fundamental Rights",       subject:'Polity',       topic:'Constitution',         notes:'Part III, Articles 12-35',          lastStudied:new Date(now.getTime()-12*86400000),nextReview:new Date(now.getTime()+8*86400000), interval:20, easeFactor:2.7, repetitions:5, quality:5 },
-      ];
-      setConcepts(dummyConcepts);
-      setStorageData('concepts', dummyConcepts);
-    } else {
-      setConcepts(saved.map(c => ({ ...c, nextReview: new Date(c.nextReview), lastStudied: new Date(c.lastStudied) })));
-    }
+    let active = true;
+    setLoading(true);
+    fetchConcepts().then(data => {
+      if (active) {
+        setConcepts(data);
+        setLoading(false);
+      }
+    });
+    return () => { active = false; };
   }, []);
-
-  const save = (updated: Concept[]) => { setConcepts(updated); setStorageData('concepts', updated); };
 
   const fetchCard = async (concept: Concept) => {
     if (cardData[concept.id]) return;
@@ -81,29 +72,33 @@ export default function SpacedRepetition() {
   const addConcept = async () => {
     if (!newConcept.name.trim() || !newConcept.topic) return;
     setAdding(true);
-    const now = new Date(); const next = new Date(); next.setDate(next.getDate() + 1);
-    const c: Concept = {
-      id: Date.now().toString(), name: newConcept.name.trim(),
-      subject: newConcept.subject, topic: newConcept.topic, notes: newConcept.notes,
-      lastStudied: now, nextReview: next, interval: 1, easeFactor: 2.5, repetitions: 0, quality: 0,
-    };
-    const updated = [...concepts, c]; save(updated);
-    try {
-      const res = await fetch('/api/concept', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ subject: c.subject, topic: c.topic, conceptName: c.name }),
-      });
-      const data = await res.json();
-      if (data.card) setCardData(prev => ({ ...prev, [c.id]: data.card }));
-    } catch {}
+    const added = await createConcept({
+      name: newConcept.name.trim(),
+      subject: newConcept.subject,
+      topic: newConcept.topic,
+      notes: newConcept.notes,
+    });
+    if (added) {
+      setConcepts(prev => [added, ...prev]);
+      try {
+        const res = await fetch('/api/concept', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ subject: added.subject, topic: added.topic, conceptName: added.name }),
+        });
+        const data = await res.json();
+        if (data.card) setCardData(prev => ({ ...prev, [added.id]: data.card }));
+      } catch {}
+    }
     setNewConcept({ subject: 'Physics', topic: '', name: '', notes: '' });
     setAdding(false); setView('overview');
   };
 
   const handleQuality = async (q: number) => {
     if (!currentConcept) return;
-    const updated = calculateNextReview(currentConcept, q);
-    save(concepts.map(c => c.id === updated.id ? updated : c));
+    const updated = await updateConceptReview(currentConcept.id, q);
+    if (updated) {
+      setConcepts(prev => prev.map(c => c.id === updated.id ? updated : c));
+    }
     setShowAnswer(false);
     const nextIdx = reviewIdx + 1;
     if (nextIdx < dueToday.length) { setReviewIdx(nextIdx); await fetchCard(dueToday[nextIdx]); }
@@ -522,7 +517,7 @@ export default function SpacedRepetition() {
                         onClick={() => { setExpandedId(isExpanded ? null : c.id); if (!isExpanded) fetchCard(c); }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 6 }}>
                           <div style={{ fontWeight: 600, fontSize: 13, flex: 1, marginRight: 6, lineHeight: 1.4 }}>{c.name}</div>
-                          <button onClick={e => { e.stopPropagation(); save(concepts.filter(x => x.id !== c.id)); }}
+                          <button onClick={async e => { e.stopPropagation(); await deleteConcept(c.id); setConcepts(prev => prev.filter(x => x.id !== c.id)); }}
                             style={{ background: 'none', border: 'none', color: 'var(--text-3)', cursor: 'pointer', padding: '0 2px', display: 'flex', alignItems: 'center' }}>
                             <Trash2 size={13} strokeWidth={2} />
                           </button>

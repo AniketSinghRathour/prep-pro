@@ -1,6 +1,14 @@
 'use client';
 import { useState } from 'react';
-import { Concept, calculateNextReview, getStorageData, setStorageData, SUBJECTS, TOPICS } from '../../lib/store';
+import {
+  Concept,
+  calculateNextReview,
+  fetchConcepts,
+  createConcept,
+  updateConceptReview,
+  SUBJECTS,
+  TOPICS
+} from '../../lib/store';
 import { Zap, Loader2, Lightbulb, BookOpen, RotateCcw, CheckCircle2, XCircle } from 'lucide-react';
 
 interface Question {
@@ -34,22 +42,31 @@ export default function PracticeQuestions() {
     setLoading(false);
   };
 
-  const submitAnswers = () => {
+  const submitAnswers = async () => {
     setSubmitted(true);
-    const existingConcepts = getStorageData<Concept[]>('concepts', []);
-    let updatedConcepts = [...existingConcepts]; let modified = false;
-    questions.forEach(q => {
-      const userAns = answers[q.id]; if (!userAns) return;
-      const isCorrect = userAns === q.correct;
-      const idx = updatedConcepts.findIndex(c => c.name.toLowerCase() === q.concept.toLowerCase() && c.subject === config.subject);
-      if (idx >= 0) { updatedConcepts[idx] = calculateNextReview(updatedConcepts[idx], isCorrect ? 4 : 1); modified = true; }
-      else if (!isCorrect) {
-        const today = new Date(); const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1);
-        updatedConcepts.push({ id: Date.now().toString() + Math.random().toString().slice(2, 6), name: q.concept, subject: config.subject, topic: config.topic, notes: `Missed in practice: "${q.question.substring(0, 50)}..."`, lastStudied: today, nextReview: tomorrow, interval: 1, easeFactor: 2.3, repetitions: 0, quality: 1 });
-        modified = true;
+    try {
+      const existingConcepts = await fetchConcepts();
+      for (const q of questions) {
+        const userAns = answers[q.id];
+        if (!userAns) continue;
+        const isCorrect = userAns === q.correct;
+        const matched = existingConcepts.find(
+          c => c.name.toLowerCase() === q.concept.toLowerCase() && c.subject === config.subject
+        );
+        if (matched) {
+          await updateConceptReview(matched.id, isCorrect ? 4 : 1);
+        } else if (!isCorrect) {
+          await createConcept({
+            name: q.concept,
+            subject: config.subject,
+            topic: config.topic,
+            notes: `Missed in practice: "${q.question.substring(0, 50)}..."`,
+          });
+        }
       }
-    });
-    if (modified) setStorageData('concepts', updatedConcepts);
+    } catch (err) {
+      console.warn('Practice sync error:', err);
+    }
   };
 
   const score = questions.filter(q => answers[q.id] === q.correct).length;

@@ -1,0 +1,215 @@
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [vector]
+}
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+model User {
+  id           String            @id @default(cuid())
+  email        String?           @unique
+  name         String            @default("PrepPro Scholar")
+  targetExam   String            @default("JEE / NEET / CBSE")
+  theme        String            @default("light")
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  concepts     Concept[]
+  sessions     StudySession[]
+  plans        StudyPlan[]
+  quizzes      PracticeQuiz[]
+  conversations Conversation[]
+  memories     StudentMemory[]
+  vectors      KnowledgeVector[]
+  videoDigests VideoDigest[]
+}
+
+model Concept {
+  id          String        @id @default(cuid())
+  userId      String        @default("default_user")
+  user        User?         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  subject     String
+  topic       String
+  notes       String?
+  lastStudied DateTime      @default(now())
+  nextReview  DateTime      @default(now())
+  interval    Int           @default(1)
+  easeFactor  Float         @default(2.5)
+  repetitions Int           @default(0)
+  quality     Int           @default(0)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  cardContent CardContent?
+
+  @@index([userId, subject])
+  @@index([nextReview])
+}
+
+model CardContent {
+  id              String   @id @default(cuid())
+  conceptId       String   @unique
+  concept         Concept  @relation(fields: [conceptId], references: [id], onDelete: Cascade)
+  definition      String
+  explanation     String
+  keyPoints       String[]
+  formula         String?
+  example         String?
+  mnemonics       String?
+  commonMistakes  String[]
+  relatedConcepts String[]
+  ncertRef        String?
+  createdAt       DateTime @default(now())
+}
+
+model StudySession {
+  id        String   @id @default(cuid())
+  userId    String   @default("default_user")
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject   String
+  duration  Int      // in seconds
+  quality   Int      @default(4)
+  date      DateTime @default(now())
+  createdAt DateTime @default(now())
+
+  @@index([userId, date])
+}
+
+model StudyPlan {
+  id          String   @id @default(cuid())
+  userId      String   @default("default_user")
+  user        User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  overview    String
+  daysLeft    Int
+  examDate    DateTime
+  hoursPerDay Float
+  subjects    String[]
+  weakAreas   String?
+  weeklyPlan  Json
+  strategies  String[]
+  milestones  Json?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model PracticeQuiz {
+  id          String             @id @default(cuid())
+  userId      String             @default("default_user")
+  user        User?              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject     String
+  topic       String
+  difficulty  String
+  score       Int                @default(0)
+  total       Int                @default(0)
+  completed   Boolean            @default(false)
+  questions   PracticeQuestion[]
+  createdAt   DateTime           @default(now())
+}
+
+model PracticeQuestion {
+  id           String       @id @default(cuid())
+  quizId       String
+  quiz         PracticeQuiz @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  question     String
+  type         String       @default("mcq")
+  options      String[]
+  correct      String
+  explanation  String
+  concept      String?
+  difficulty   String       @default("medium")
+  pyqYear      String?
+  hints        String[]
+  userAnswer   String?
+  isCorrect    Boolean?
+  attemptedAt  DateTime?
+}
+
+model Conversation {
+  id          String           @id @default(cuid())
+  userId      String           @default("default_user")
+  user        User?            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title       String           @default("New Conversation")
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  messages    ChatMessage[]
+  attachments ChatAttachment[]
+}
+
+model ChatMessage {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           String       // 'user' | 'assistant'
+  content        String
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId, createdAt])
+}
+
+model ChatAttachment {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  filename       String
+  text           String
+  pageCount      Int?
+  createdAt      DateTime     @default(now())
+}
+
+model StudentMemory {
+  id        String   @id @default(cuid())
+  userId    String   @default("default_user")
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fact      String
+  subject   String?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model VideoDigest {
+  id          String   @id @default(cuid())
+  userId      String   @default("default_user")
+  user        User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  videoUrl    String
+  videoId     String?
+  title       String
+  subject     String
+  summary     String
+  data        Json
+  createdAt   DateTime @default(now())
+}
+
+model DubbingJob {
+  id                  String   @id @default(cuid())
+  userId              String   @default("default_user")
+  videoUrl            String
+  targetLanguage      String
+  dubbingId           String   @unique
+  status              String   @default("in_progress")
+  expectedDurationSec Int?
+  audioUrl            String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+model KnowledgeVector {
+  id        String                      @id @default(cuid())
+  userId    String                      @default("default_user")
+  user      User?                       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  content   String
+  subject   String?
+  source    String?                     // 'note' | 'pdf' | 'video' | 'concept'
+  metadata  Json?
+  embedding Unsupported("vector(768)")? // pgvector embedding (768 for gemini/sentence-transformers)
+  createdAt DateTime                    @default(now())
+
+  @@index([userId, subject])
+}

@@ -1,65 +1,82 @@
-// Long-term memory: persistent facts about the student across conversations
+// Long-term student memory backed by PostgreSQL / Database API (no localStorage)
 
 export interface MemoryItem {
   id: string;
   fact: string;
-  subject?: string;
+  subject?: string | null;
   createdAt: string;
 }
 
-const STORAGE_KEY = 'studyai-memory';
-const MAX_MEMORIES = 100;
+let cachedMemories: MemoryItem[] = [];
 
-function generateId(): string {
-  return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+export async function fetchMemories(): Promise<MemoryItem[]> {
+  try {
+    const res = await fetch('/api/memories', { cache: 'no-store' });
+    if (res.ok) {
+      const data = await res.json();
+      cachedMemories = data.memories || [];
+    }
+  } catch (err) {
+    console.error('fetchMemories error:', err);
+  }
+  return cachedMemories;
 }
 
-export function getMemories(): MemoryItem[] {
-  if (typeof window === 'undefined') return [];
+export function getCachedMemories(): MemoryItem[] {
+  return cachedMemories;
+}
+
+export async function addMemories(facts: string[], subject?: string): Promise<MemoryItem[]> {
+  const clean = facts.map(f => f.trim()).filter(Boolean);
+  if (clean.length === 0) return [];
+
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch {
-    return [];
+    const res = await fetch('/api/memories', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ facts: clean, subject }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      const newItems = data.memories || [];
+      cachedMemories = [...newItems, ...cachedMemories];
+      return newItems;
+    }
+  } catch (err) {
+    console.error('addMemories error:', err);
+  }
+
+  // Graceful fallback
+  const fallback = clean.map(fact => ({
+    id: `mem_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    fact,
+    subject: subject || null,
+    createdAt: new Date().toISOString(),
+  }));
+  cachedMemories = [...fallback, ...cachedMemories];
+  return fallback;
+}
+
+export async function deleteMemory(id: string): Promise<void> {
+  cachedMemories = cachedMemories.filter(m => m.id !== id);
+  try {
+    await fetch(`/api/memories?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+  } catch (err) {
+    console.error('deleteMemory error:', err);
   }
 }
 
-function saveMemories(items: MemoryItem[]): void {
-  if (typeof window === 'undefined') return;
-  const trimmed = items.slice(0, MAX_MEMORIES);
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(trimmed));
+export async function clearAllMemories(): Promise<void> {
+  cachedMemories = [];
+  try {
+    await fetch('/api/memories?all=true', { method: 'DELETE' });
+  } catch (err) {
+    console.error('clearAllMemories error:', err);
+  }
 }
 
-export function addMemories(facts: string[], subject?: string): void {
-  const existing = getMemories();
-  const existingFacts = new Set(existing.map(m => m.fact.toLowerCase()));
-  const now = new Date().toISOString();
-
-  const newItems: MemoryItem[] = facts
-    .filter(f => f.trim() && !existingFacts.has(f.trim().toLowerCase()))
-    .map(f => ({
-      id: generateId(),
-      fact: f.trim(),
-      subject,
-      createdAt: now,
-    }));
-
-  if (newItems.length === 0) return;
-  saveMemories([...newItems, ...existing]); // newest first
-}
-
-export function deleteMemory(id: string): void {
-  saveMemories(getMemories().filter(m => m.id !== id));
-}
-
-export function clearAllMemories(): void {
-  if (typeof window === 'undefined') return;
-  localStorage.removeItem(STORAGE_KEY);
-}
-
-export function getMemoriesForPrompt(): string {
-  const memories = getMemories();
-  if (memories.length === 0) return '';
+export function formatMemoriesForPrompt(memories: MemoryItem[]): string {
+  if (!memories || memories.length === 0) return '';
   const lines = memories.slice(0, 20).map(m => `- ${m.fact}`);
   return `\nKnown facts about this student:\n${lines.join('\n')}`;
 }

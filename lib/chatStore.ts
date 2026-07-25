@@ -1,14 +1,17 @@
-// Conversation persistence using localStorage
+// Conversation persistence backed by PostgreSQL / Database API (no localStorage)
 
 export interface ChatMessage {
+  id?: string;
   role: 'user' | 'assistant';
   content: string;
-  timestamp: string; // ISO string for serialization
+  timestamp?: string;
+  createdAt?: string;
 }
 
 export interface ChatAttachment {
+  id?: string;
   filename: string;
-  text: string; // extracted text
+  text: string;
   pageCount?: number;
 }
 
@@ -21,88 +24,134 @@ export interface Conversation {
   updatedAt: string;
 }
 
-const STORAGE_KEY = 'studyai-conversations';
-const MAX_CONVERSATIONS = 50;
+// In-memory cache for ultra-fast local responsiveness while syncing with DB
+let cachedConversations: Conversation[] = [];
+let hasFetched = false;
 
-function generateId(): string {
-  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-}
-
-function loadAll(): Conversation[] {
-  if (typeof window === 'undefined') return [];
+export async function getAllConversations(): Promise<Conversation[]> {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch {
-    return [];
+    const res = await fetch('/api/chat', { cache: 'no-store' });
+    if (res.ok) {
+      const data = await res.json();
+      cachedConversations = (data.conversations || []).map((c: any) => ({
+        id: c.id,
+        title: c.title,
+        messages: (c.messages || []).map((m: any) => ({
+          id: m.id,
+          role: m.role,
+          content: m.content,
+          timestamp: m.createdAt,
+          createdAt: m.createdAt,
+        })),
+        attachments: c.attachments || [],
+        createdAt: c.createdAt,
+        updatedAt: c.updatedAt,
+      }));
+      hasFetched = true;
+    }
+  } catch (err) {
+    console.error('getAllConversations error:', err);
   }
+  return cachedConversations;
 }
 
-function saveAll(convos: Conversation[]): void {
-  if (typeof window === 'undefined') return;
-  // Keep only the latest MAX_CONVERSATIONS
-  const trimmed = convos.slice(0, MAX_CONVERSATIONS);
+export function getCachedConversations(): Conversation[] {
+  return cachedConversations;
+}
+
+export async function createConversation(title?: string): Promise<Conversation> {
+  const convoTitle = title || 'New Conversation';
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(trimmed));
-  } catch (e) {
-    // localStorage full — remove oldest conversations and retry
-    const reduced = trimmed.slice(0, Math.floor(trimmed.length / 2));
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(reduced));
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'create', title: convoTitle }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      const newConvo: Conversation = {
+        id: data.conversation.id,
+        title: data.conversation.title,
+        messages: [],
+        attachments: [],
+        createdAt: data.conversation.createdAt,
+        updatedAt: data.conversation.updatedAt,
+      };
+      cachedConversations.unshift(newConvo);
+      return newConvo;
+    }
+  } catch (err) {
+    console.error('createConversation error:', err);
   }
-}
 
-export function createConversation(title?: string): Conversation {
+  // Graceful local creation
   const now = new Date().toISOString();
-  const convo: Conversation = {
-    id: generateId(),
-    title: title || 'New Conversation',
+  const fallback: Conversation = {
+    id: `convo_${Date.now()}`,
+    title: convoTitle,
     messages: [],
     attachments: [],
     createdAt: now,
     updatedAt: now,
   };
-  const all = loadAll();
-  all.unshift(convo); // newest first
-  saveAll(all);
-  return convo;
+  cachedConversations.unshift(fallback);
+  return fallback;
 }
 
-export function getConversation(id: string): Conversation | null {
-  return loadAll().find(c => c.id === id) || null;
+export async function appendMessageToConversation(
+  conversationId: string,
+  role: 'user' | 'assistant',
+  content: string
+): Promise<ChatMessage> {
+  const msg: ChatMessage = {
+    role,
+    content,
+    timestamp: new Date().toISOString(),
+    createdAt: new Date().toISOString(),
+  };
+
+  // Optimistically update cache
+  const convo = cachedConversations.find(c => c.id === conversationId);
+  if (convo) {
+    convo.messages.push(msg);
+    convo.updatedAt = new Date().toISOString();
+  }
+
+  // Sync to database
+  try {
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'message',
+        conversationId,
+        role,
+        content,
+      }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.message?.id) {
+        msg.id = data.message.id;
+      }
+    }
+  } catch (err) {
+    console.error('appendMessageToConversation error:', err);
+  }
+
+  return msg;
 }
 
-export function getAllConversations(): Conversation[] {
-  return loadAll();
-}
-
-export function updateConversation(id: string, updates: Partial<Pick<Conversation, 'messages' | 'attachments' | 'title'>>): Conversation | null {
-  const all = loadAll();
-  const idx = all.findIndex(c => c.id === id);
-  if (idx === -1) return null;
-
-  if (updates.messages) all[idx].messages = updates.messages;
-  if (updates.attachments) all[idx].attachments = updates.attachments;
-  if (updates.title) all[idx].title = updates.title;
-  all[idx].updatedAt = new Date().toISOString();
-
-  // Move to top (most recently used)
-  const [updated] = all.splice(idx, 1);
-  all.unshift(updated);
-  saveAll(all);
-  return updated;
-}
-
-export function deleteConversation(id: string): void {
-  const all = loadAll().filter(c => c.id !== id);
-  saveAll(all);
-}
-
-export function renameConversation(id: string, title: string): Conversation | null {
-  return updateConversation(id, { title });
+export async function deleteConversation(id: string): Promise<void> {
+  cachedConversations = cachedConversations.filter(c => c.id !== id);
+  try {
+    await fetch(`/api/chat?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+  } catch (err) {
+    console.error('deleteConversation error:', err);
+  }
 }
 
 export function autoTitle(firstMessage: string): string {
-  // Take first 40 chars of the first user message as title
   const clean = firstMessage.replace(/\n/g, ' ').trim();
   if (clean.length <= 40) return clean;
   return clean.slice(0, 40).trim() + '…';

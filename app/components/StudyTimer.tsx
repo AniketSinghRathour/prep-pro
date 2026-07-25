@@ -1,6 +1,6 @@
 'use client';
 import { useState, useEffect, useRef } from 'react';
-import { getStorageData, setStorageData } from '../../lib/store';
+import { recordSession } from '../../lib/store';
 import { Play, Pause, Square, Timer, Coffee } from 'lucide-react';
 
 interface TimerProps { subject?: string; }
@@ -48,10 +48,13 @@ export default function StudyTimer({ subject = 'General' }: TimerProps) {
     return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
   }, [running, mode, phase, pomodoroTotal]);
 
-  const logSession = (durationSeconds: number) => {
-    const sessions = getStorageData<any[]>('sessions', []);
-    sessions.push({ id: Date.now().toString(), subject, date: new Date().toISOString(), duration: Math.round(durationSeconds / 60) });
-    setStorageData('sessions', sessions);
+  const logSession = async (durationSeconds: number) => {
+    await recordSession({
+      subject,
+      duration: durationSeconds,
+      quality: 4,
+      date: new Date().toISOString(),
+    });
   };
 
   const stop = () => {

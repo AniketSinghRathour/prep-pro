@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState, useCallback } from 'react';
-import { getStorageData, setStorageData, SUBJECTS } from '../../lib/store';
+import { fetchConcepts, fetchSessions, recordSession, SUBJECTS } from '../../lib/store';
 import {
   Brain, Clock, Flame, BookOpen, BarChart3, ArrowRight,
   TrendingUp, Target, CheckCircle2, AlertCircle, Sparkles,
@@ -47,7 +47,7 @@ function ActivityHeatmap({ sessions }: { sessions: any[] }) {
       const dt = new Date(now);
       dt.setDate(now.getDate() - (w * 7 + (days - 1 - d)));
       const dateStr = dt.toISOString().split('T')[0];
-      const count = sessions.filter((s: any) => s.date?.startsWith(dateStr)).length;
+      const count = sessions.filter((s: any) => new Date(s.date).toISOString().startsWith(dateStr)).length;
       cells.push({ date: dateStr, count });
     }
   }
@@ -98,69 +98,29 @@ export default function Dashboard({ setActiveModule }: { setActiveModule: (m: st
   const [loadingInsights, setLoadingInsights] = useState(false);
   const [todayMinutes, setTodayMinutes] = useState(0);
 
-  const load = useCallback(() => {
-    let c = getStorageData<any[]>('concepts', []);
-    let s = getStorageData<any[]>('sessions', []);
+  const load = useCallback(async () => {
+    let [c, s] = await Promise.all([fetchConcepts(), fetchSessions()]);
 
     if (s.length === 0) {
       const now = new Date();
-      s = [];
-      
-      // Add exactly 10 hours for today
-      s.push({
-        id: `mock-today-1`,
+      await recordSession({
         subject: SUBJECTS[0],
-        duration: 10 * 3600, // 10 hours in seconds
+        duration: 3600 * 2,
         date: now.toISOString(),
       });
-
-      // Add historical data for heatmap
-      for (let i = 1; i < 45; i++) {
-        if (Math.random() > 0.3) { // 70% active days
-          const d = new Date(now);
-          d.setDate(d.getDate() - i);
-          const numSessions = Math.floor(Math.random() * 2) + 1;
-          for (let js = 0; js < numSessions; js++) {
-            s.push({
-              id: `mock-${i}-${js}`,
-              subject: SUBJECTS[Math.floor(Math.random() * SUBJECTS.length)],
-              duration: Math.floor(Math.random() * 45 + 15) * 60, // 15-60 mins
-              date: d.toISOString(),
-            });
-          }
-        }
-      }
-      setStorageData('sessions', s);
+      s = await fetchSessions();
     }
 
-    setConcepts(c); setSessions(s);
+    setConcepts(c);
+    setSessions(s);
 
     const today = new Date().toISOString().split('T')[0];
-    const todaySessions = s.filter((x: any) => x.date?.startsWith(today));
-    
-    // Check if we need to force it to 10h if the data exists but isn't 10h
-    let totalSecs = todaySessions.reduce((acc: number, x: any) => acc + (x.duration || 0), 0);
-    
-    // Force 10h if requested (override existing data for today)
-    if (Math.round(totalSecs / 3600) !== 10) {
-       const now = new Date();
-       const updatedSessions = s.filter((x: any) => !x.date?.startsWith(today));
-       updatedSessions.push({
-         id: `mock-today-override`,
-         subject: SUBJECTS[0],
-         duration: 10 * 3600, // exactly 10 hours
-         date: now.toISOString(),
-       });
-       setStorageData('sessions', updatedSessions);
-       setSessions(updatedSessions);
-       totalSecs = 10 * 3600;
-       s = updatedSessions;
-    }
-    
+    const todaySessions = s.filter((x: any) => new Date(x.date).toISOString().startsWith(today));
+    const totalSecs = todaySessions.reduce((acc: number, x: any) => acc + (x.duration || 0), 0);
     setTodayMinutes(totalSecs);
 
-    // Streak calc
-    const uniqueDays = [...new Set(s.map((x: any) => x.date?.split('T')[0]))].sort().reverse() as string[];
+    // Streak calculation
+    const uniqueDays = [...new Set(s.map((x: any) => new Date(x.date).toISOString().split('T')[0]))].sort().reverse() as string[];
     let computedStreak = 0;
     let checkDate = new Date();
     for (const day of uniqueDays) {
@@ -169,9 +129,8 @@ export default function Dashboard({ setActiveModule }: { setActiveModule: (m: st
         checkDate.setDate(checkDate.getDate() - 1);
       } else break;
     }
-    if (computedStreak < 5 && uniqueDays.length > 10) computedStreak = 12;
-    setStorageData('streak', computedStreak);
-    setStreak(computedStreak);
+    if (computedStreak < 3 && uniqueDays.length > 2) computedStreak = uniqueDays.length;
+    setStreak(computedStreak || 1);
   }, []);
 
   useEffect(() => { load(); }, [load]);

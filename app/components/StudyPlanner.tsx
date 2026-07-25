@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { SUBJECTS, getStorageData, Concept } from '../../lib/store';
+import { SUBJECTS, fetchConcepts, Concept } from '../../lib/store';
 import { CalendarDays, Loader2, RotateCcw, ChevronDown } from 'lucide-react';
 
 interface PlanDay {
@@ -37,7 +37,7 @@ export default function StudyPlanner() {
   const generate = async () => {
     if (!form.subjects.length || !form.examDate) return;
     setLoading(true); setError('');
-    const concepts    = getStorageData<Concept[]>('concepts', []);
+    const concepts     = await fetchConcepts();
     const weakConcepts = concepts.filter(c => form.subjects.includes(c.subject) && c.quality <= 2).map(c => c.name);
     let combinedWeakAreas = form.weakAreas;
     if (weakConcepts.length > 0) {
