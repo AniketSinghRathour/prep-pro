@@ -9,6 +9,9 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@langchain/core": "^1.2.18",
+    "@langchain/langgraph": "^1.5.1",
+    "@langchain/openai": "^1.6.2",
     "@prisma/client": "^6.4.1",
     "date-fns": "^4.1.0",
     "framer-motion": "^12.38.0",

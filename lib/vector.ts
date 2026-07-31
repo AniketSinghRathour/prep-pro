@@ -153,7 +153,7 @@ export async function searchVectorKnowledge(
           `SELECT "id", "title", "content", "subject",
                   1 - ("embedding" <=> $1::vector) AS similarity
            FROM "KnowledgeVector"
-           WHERE "subject" = $2
+           WHERE ("subject" ILIKE $2 OR "subject" IS NULL)
            ORDER BY similarity DESC
            LIMIT $3`,
           vectorStr,

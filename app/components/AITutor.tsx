@@ -6,7 +6,7 @@ import {
   createConversation, getAllConversations, appendMessageToConversation,
   deleteConversation, autoTitle,
 } from '../../lib/chatStore';
-import { fetchMemories, addMemories, deleteMemory, MemoryItem } from '../../lib/memory';
+import { fetchMemories, deleteMemory, MemoryItem } from '../../lib/memory';
 import {
   MessageSquare, Plus, Trash2, Brain, Paperclip, Mic, MicOff,
   Volume2, VolumeX, Send, PanelLeftClose, PanelLeftOpen, Pencil, Check, X, Loader2
@@ -142,15 +142,19 @@ export default function AITutor() {
   const fileRef   = useRef<HTMLInputElement>(null);
 
   const loadConversation = useCallback((id: string, list?: Conversation[]) => {
-    const pool = list || conversations;
-    const convo = pool.find(c => c.id === id);
-    if (!convo) return;
     setActiveConvoId(id);
-    setMessages(convo.messages.map(m => ({ ...m, timestamp: new Date(m.createdAt || m.timestamp || Date.now()) })));
-    setAttachments(convo.attachments || []);
+    setConversations(prev => {
+      const pool = list || prev;
+      const convo = pool.find(c => c.id === id);
+      if (convo) {
+        setMessages(convo.messages.map(m => ({ ...m, timestamp: new Date(m.createdAt || m.timestamp || Date.now()) })));
+        setAttachments(convo.attachments || []);
+      }
+      return pool;
+    });
     setPendingFile(null);
     setEditingTitle(false);
-  }, [conversations]);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -241,22 +245,6 @@ export default function AITutor() {
     if (fileRef.current) fileRef.current.value = '';
   };
 
-  const extractMemories = async (msgs: DisplayMessage[]) => {
-    if (msgs.length < 4) return;
-    try {
-      const res  = await fetch('/api/tutor/memory', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: msgs.map(m => ({ role: m.role, content: m.content })) }),
-      });
-      const data = await res.json();
-      if (data.facts?.length > 0) {
-        const added = await addMemories(data.facts, subject !== 'Auto-detect' ? subject : undefined);
-        setMemoriesState(prev => [...added, ...prev]);
-      }
-    } catch {}
-  };
-
   const send = async (text?: string) => {
     const msg = (text || input).trim();
     if (!msg || loading) return;
@@ -281,50 +269,18 @@ export default function AITutor() {
 
     try {
       const apiMessages = newMessages.map(m => ({ role: m.role, content: m.content }));
-
-      // pgvector semantic similarity search grounding
-      let vectorContext = '';
-      try {
-        const vRes = await fetch('/api/vector', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            action: 'search',
-            query: msg,
-            limit: 3,
-            subject: subject !== 'Auto-detect' ? subject : undefined,
-          }),
-        });
-        if (vRes.ok) {
-          const vData = await vRes.json();
-          if (vData.results && vData.results.length > 0) {
-            vectorContext = vData.results
-              .map((r: any) => `[Source: ${r.title}]\n${r.content}`)
-              .join('\n\n---\n\n');
-          }
-        }
-      } catch (e) {
-        console.warn('pgvector search notice:', e);
-      }
-
-      let combinedContext = attachments.length > 0
+      const fileContext = attachments.length > 0
         ? attachments.map(a => `[File: ${a.filename}]\n${a.text}`).join('\n\n---\n\n')
-        : '';
-      if (vectorContext) {
-        combinedContext = combinedContext
-          ? `${combinedContext}\n\n[pgvector Grounding Knowledge]:\n${vectorContext}`
-          : `[pgvector Grounding Knowledge]:\n${vectorContext}`;
-      }
+        : undefined;
 
-      const memoryFacts = memories.map(m => m.fact);
       const res = await fetch('/api/tutor', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           messages: apiMessages,
           subject: subject !== 'Auto-detect' ? subject : undefined,
-          memories: memoryFacts.length > 0 ? memoryFacts : undefined,
-          fileContext: combinedContext || undefined,
+          fileContext,
+          userId: 'default_user',
         }),
       });
 
@@ -339,7 +295,12 @@ export default function AITutor() {
       if (convoId) {
         await appendMessageToConversation(convoId, 'assistant', replyContent);
       }
-      extractMemories(finalMessages);
+
+      // Update memories state if LangGraph extracted new persistent student facts
+      if (data.newMemories && data.newMemories.length > 0) {
+        const refreshed = await fetchMemories();
+        setMemoriesState(refreshed);
+      }
     } catch {
       const finalMessages = [
         ...newMessages,

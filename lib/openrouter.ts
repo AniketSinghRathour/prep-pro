@@ -1,5 +1,5 @@
 const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
-const MODEL = 'stepfun/step-3.5-flash:free';
+const MODEL = process.env.OPENROUTER_MODEL || 'nvidia/nemotron-3.5-lightning:free';
 
 export async function openrouter(prompt: string, systemInstruction?: string): Promise<string> {
   if (!OPENROUTER_API_KEY) {
