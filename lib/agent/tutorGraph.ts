@@ -68,43 +68,87 @@ export type TutorStateType = typeof TutorAgentState.State;
 // 2. LLM Client Factory (OpenRouter primary, Groq fallback)
 // ---------------------------------------------------------------------------
 
-export function getTutorLLM(temperature = 0.6) {
-  const openrouterKey = process.env.OPENROUTER_API_KEY;
-  const groqKey = process.env.GROQ_API_KEY;
-  const defaultModel = process.env.OPENROUTER_MODEL || 'nvidia/nemotron-3.5-lightning:free';
+export function getGeminiLLM(temperature = 0.6) {
+  const geminiKey = process.env.GEMINI_API_KEY;
+  if (!geminiKey || geminiKey.includes('your_')) return null;
 
-  if (openrouterKey && !openrouterKey.includes('your_')) {
-    return new ChatOpenAI({
-      apiKey: openrouterKey,
-      model: defaultModel,
-      temperature,
-      configuration: {
-        baseURL: 'https://openrouter.ai/api/v1',
-        defaultHeaders: {
-          'HTTP-Referer': 'https://preppro.app',
-          'X-Title': 'PrepPro AI Tutor',
-        },
-      },
-    });
-  }
-
-  if (groqKey && !groqKey.includes('your_')) {
-    return new ChatOpenAI({
-      apiKey: groqKey,
-      model: 'llama-3.3-70b-versatile',
-      temperature,
-      configuration: {
-        baseURL: 'https://api.groq.com/openai/v1',
-      },
-    });
-  }
-
-  // Fallback client
   return new ChatOpenAI({
-    apiKey: 'dummy_key',
-    model: defaultModel,
-    configuration: { baseURL: 'https://openrouter.ai/api/v1' },
+    apiKey: geminiKey,
+    model: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
+    temperature,
+    configuration: {
+      baseURL: 'https://generativelanguage.googleapis.com/v1beta/openai/',
+    },
   });
+}
+
+export function getGroqLLM(temperature = 0.6) {
+  const groqKey = process.env.GROQ_API_KEY;
+  if (!groqKey || groqKey.includes('your_')) return null;
+
+  return new ChatOpenAI({
+    apiKey: groqKey,
+    model: process.env.GROQ_MODEL || 'openai/gpt-oss-120b',
+    temperature,
+    configuration: {
+      baseURL: 'https://api.groq.com/openai/v1',
+    },
+  });
+}
+
+export function getOpenRouterLLM(temperature = 0.6) {
+  const openrouterKey = process.env.OPENROUTER_API_KEY;
+  if (!openrouterKey || openrouterKey.includes('your_')) return null;
+
+  return new ChatOpenAI({
+    apiKey: openrouterKey,
+    model: process.env.OPENROUTER_MODEL || 'nvidia/nemotron-3.5-lightning:free',
+    temperature,
+    configuration: {
+      baseURL: 'https://openrouter.ai/api/v1',
+      defaultHeaders: {
+        'HTTP-Referer': 'https://preppro.app',
+        'X-Title': 'PrepPro AI Tutor',
+      },
+    },
+  });
+}
+
+/**
+ * Returns prioritized LLM clients:
+ * 1. Gemini (Latest supported best free model: gemini-3-flash-preview)
+ * 2. Groq (Fast high-capacity fallback: openai/gpt-oss-120b)
+ * 3. OpenRouter (Tertiary fallback: nvidia/nemotron-3.5-lightning:free)
+ */
+export function getTutorLLMs(temperature = 0.6): ChatOpenAI[] {
+  const list: ChatOpenAI[] = [];
+
+  // Primary: Gemini
+  const gemini = getGeminiLLM(temperature);
+  if (gemini) list.push(gemini);
+
+  // Fallback: Groq
+  const groq = getGroqLLM(temperature);
+  if (groq) list.push(groq);
+
+  // Tertiary: OpenRouter
+  const or = getOpenRouterLLM(temperature);
+  if (or) list.push(or);
+
+  // Default fallback client if no keys configured
+  if (list.length === 0) {
+    list.push(new ChatOpenAI({
+      apiKey: 'dummy_key',
+      model: 'gemini-3.5-flash-lite',
+      configuration: { baseURL: 'https://generativelanguage.googleapis.com/v1beta/openai/' },
+    }));
+  }
+
+  return list;
+}
+
+export function getTutorLLM(temperature = 0.6) {
+  return getTutorLLMs(temperature)[0];
 }
 
 // ---------------------------------------------------------------------------
@@ -154,18 +198,23 @@ async function manageContextWindowNode(state: TutorStateType): Promise<Partial<T
     .map(m => `${m._getType() === 'human' ? 'Student' : 'Tutor'}: ${String(m.content).slice(0, 400)}`)
     .join('\n');
 
-  try {
-    const llm = getTutorLLM(0.2);
-    const summaryPrompt = `Summarize this tutoring discussion concisely in 2-3 sentences. Focus on concepts covered and student problem points:\n\n${textToSummarize.slice(0, 3000)}`;
-    const res = await llm.invoke([new HumanMessage(summaryPrompt)]);
-    const summary = typeof res.content === 'string' ? res.content : '';
-    return { contextSummary: summary };
-  } catch {
-    // Quick heuristic summary fallback
-    const first = older[0]?.content ? String(older[0].content).slice(0, 100) : '';
-    const last = older[older.length - 1]?.content ? String(older[older.length - 1].content).slice(0, 100) : '';
-    return { contextSummary: `Earlier context: Student asked about "${first}..." and discussed "${last}..."` };
+  const llms = getTutorLLMs(0.2);
+  const summaryPrompt = `Summarize this tutoring discussion concisely in 2-3 sentences. Focus on concepts covered and student problem points:\n\n${textToSummarize.slice(0, 3000)}`;
+
+  for (const llm of llms) {
+    try {
+      const res = await llm.invoke([new HumanMessage(summaryPrompt)]);
+      const summary = typeof res.content === 'string' ? res.content : '';
+      return { contextSummary: summary };
+    } catch (err: any) {
+      console.warn('[LangGraph] Summarization failover notice:', err.message || err);
+    }
   }
+
+  // Quick heuristic summary fallback
+  const first = older[0]?.content ? String(older[0].content).slice(0, 100) : '';
+  const last = older[older.length - 1]?.content ? String(older[older.length - 1].content).slice(0, 100) : '';
+  return { contextSummary: `Earlier context: Student asked about "${first}..." and discussed "${last}..."` };
 }
 
 // ---------------------------------------------------------------------------
@@ -215,17 +264,23 @@ Rules:
     ...recentMessages,
   ];
 
-  try {
-    const llm = getTutorLLM(0.7);
-    const result = await llm.invoke(promptMessages);
-    const responseText = typeof result.content === 'string' ? result.content : JSON.stringify(result.content);
-    return { response: responseText };
-  } catch (err: any) {
-    console.error('[LangGraph] Tutor LLM invocation error:', err);
-    return {
-      response: `I encountered an issue processing your request: ${err.message || 'LLM service unavailable'}. Please verify your API key in .env.local.`,
-    };
+  const llms = getTutorLLMs(0.7);
+  let lastError: any = null;
+
+  for (const llm of llms) {
+    try {
+      const result = await llm.invoke(promptMessages);
+      const responseText = typeof result.content === 'string' ? result.content : JSON.stringify(result.content);
+      return { response: responseText };
+    } catch (err: any) {
+      console.warn('[LangGraph] Tutor LLM invocation notice, trying fallback provider:', err.message || err);
+      lastError = err;
+    }
   }
+
+  return {
+    response: `I encountered an issue processing your request: ${lastError?.message || 'All LLM providers unavailable'}. Please verify your API keys in .env.local.`,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -240,25 +295,39 @@ async function extractMemoriesNode(state: TutorStateType): Promise<Partial<Tutor
     `${m._getType() === 'human' ? 'Student' : 'Tutor'}: ${String(m.content).slice(0, 250)}`
   ).join('\n');
 
-  try {
-    const extractionPrompt = `Extract key persistent facts about this student from this conversation snippet (e.g., target exam, weak concepts, grade level, learning pace).
+  const extractionPrompt = `Extract key persistent facts about this student from this conversation snippet (e.g., target exam, weak concepts, grade level, learning pace).
 Return ONLY a valid JSON array of short strings, e.g. ["Preparing for JEE 2026", "Struggles with Rotational Dynamics"]. If none, return [].
 
 Conversation:
 ${recentTurns}`;
 
+  const llms = getTutorLLMs(0.1);
+  for (const llm of llms) {
+    try {
+      const res = await llm.invoke([new HumanMessage(extractionPrompt)]);
+      const text = typeof res.content === 'string' ? res.content : '';
+      const cleaned = text.replace(/```(?:json)?\s*\n?/gi, '').replace(/\n?```\s*$/gi, '').trim();
+      const facts = JSON.parse(cleaned);
+      if (Array.isArray(facts) && facts.length > 0) {
+        await addDbMemories(facts, state.subject, state.userId);
+        return { newExtractedMemories: facts };
+      }
+      return { newExtractedMemories: [] };
+    } catch {
+      // try next provider
+    }
+  }
+
+  try {
     const facts = await openrouterJSON<string[]>(
       extractionPrompt,
       'You are a student fact extraction agent. Return ONLY a JSON array.'
     );
-
     if (Array.isArray(facts) && facts.length > 0) {
       await addDbMemories(facts, state.subject, state.userId);
       return { newExtractedMemories: facts };
     }
-  } catch {
-    // Non-critical background task
-  }
+  } catch {}
 
   return { newExtractedMemories: [] };
 }

@@ -20,8 +20,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ facts: [] });
     }
 
-    // Take the last 10 messages for context
-    const recent = messages.slice(-10).map((m: any) =>
+    // Take the last 6 messages for context
+    const recent = messages.slice(-6).map((m: any) =>
       `${m.role === 'user' ? 'Student' : 'Tutor'}: ${m.content}`
     ).join('\n');
 
