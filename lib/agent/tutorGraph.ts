@@ -1,6 +1,8 @@
-import { Annotation, StateGraph, START, END } from '@langchain/langgraph';
+import { Annotation, StateGraph, START, END, messagesStateReducer, MemorySaver } from '@langchain/langgraph';
 import { BaseMessage, HumanMessage, AIMessage, SystemMessage } from '@langchain/core/messages';
-import { ChatOpenAI } from '@langchain/openai';
+import { BaseChatModel } from '@langchain/core/language_models/chat_models';
+import { ChatGoogleGenerativeAI } from '@langchain/google-genai';
+import { ChatGroq } from '@langchain/groq';
 import { searchVectorKnowledge } from '../vector';
 import { getDbMemories, addDbMemories } from '../db';
 import { openrouterJSON } from '../openrouter';
@@ -14,13 +16,13 @@ export interface RetrievedDoc {
 }
 
 // ---------------------------------------------------------------------------
-// 1. LangGraph State Definition
+// 1. LangGraph State Definition with Native Messages Reducer
 // ---------------------------------------------------------------------------
 
 export const TutorAgentState = Annotation.Root({
-  // Short-term conversational message history
+  // Native LangGraph message accumulator (manages short-term history across turns)
   messages: Annotation<BaseMessage[]>({
-    reducer: (x, y) => y ?? x,
+    reducer: messagesStateReducer,
     default: () => [],
   }),
   userId: Annotation<string>({
@@ -65,90 +67,51 @@ export const TutorAgentState = Annotation.Root({
 export type TutorStateType = typeof TutorAgentState.State;
 
 // ---------------------------------------------------------------------------
-// 2. LLM Client Factory (OpenRouter primary, Groq fallback)
+// 2. Native LLM Client Factory (Gemini Primary, Groq Fallback)
 // ---------------------------------------------------------------------------
 
-export function getGeminiLLM(temperature = 0.6) {
+export function getGeminiLLM(temperature = 0.6): BaseChatModel | null {
   const geminiKey = process.env.GEMINI_API_KEY;
   if (!geminiKey || geminiKey.includes('your_')) return null;
 
-  return new ChatOpenAI({
+  return new ChatGoogleGenerativeAI({
     apiKey: geminiKey,
-    model: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
+    model: process.env.GEMINI_MODEL || 'gemini-2.5-flash-lite',
     temperature,
-    configuration: {
-      baseURL: 'https://generativelanguage.googleapis.com/v1beta/openai/',
-    },
   });
 }
 
-export function getGroqLLM(temperature = 0.6) {
+export function getGroqLLM(temperature = 0.6): BaseChatModel | null {
   const groqKey = process.env.GROQ_API_KEY;
   if (!groqKey || groqKey.includes('your_')) return null;
 
-  return new ChatOpenAI({
+  return new ChatGroq({
     apiKey: groqKey,
     model: process.env.GROQ_MODEL || 'openai/gpt-oss-120b',
     temperature,
-    configuration: {
-      baseURL: 'https://api.groq.com/openai/v1',
-    },
-  });
-}
-
-export function getOpenRouterLLM(temperature = 0.6) {
-  const openrouterKey = process.env.OPENROUTER_API_KEY;
-  if (!openrouterKey || openrouterKey.includes('your_')) return null;
-
-  return new ChatOpenAI({
-    apiKey: openrouterKey,
-    model: process.env.OPENROUTER_MODEL || 'nvidia/nemotron-3.5-lightning:free',
-    temperature,
-    configuration: {
-      baseURL: 'https://openrouter.ai/api/v1',
-      defaultHeaders: {
-        'HTTP-Referer': 'https://preppro.app',
-        'X-Title': 'PrepPro AI Tutor',
-      },
-    },
   });
 }
 
 /**
  * Returns prioritized LLM clients:
- * 1. Gemini (Latest supported best free model: gemini-3-flash-preview)
- * 2. Groq (Fast high-capacity fallback: openai/gpt-oss-120b)
- * 3. OpenRouter (Tertiary fallback: nvidia/nemotron-3.5-lightning:free)
+ * 1. Google Gemini (Latest best free model: gemini-2.5-flash-lite / gemini-3.5-flash-lite)
+ * 2. Groq (High-speed LPU fallback: openai/gpt-oss-120b or qwen/qwen3.8-27b)
  */
-export function getTutorLLMs(temperature = 0.6): ChatOpenAI[] {
-  const list: ChatOpenAI[] = [];
+export function getTutorLLMs(temperature = 0.6): BaseChatModel[] {
+  const list: BaseChatModel[] = [];
 
-  // Primary: Gemini
   const gemini = getGeminiLLM(temperature);
   if (gemini) list.push(gemini);
 
-  // Fallback: Groq
   const groq = getGroqLLM(temperature);
   if (groq) list.push(groq);
-
-  // Tertiary: OpenRouter
-  const or = getOpenRouterLLM(temperature);
-  if (or) list.push(or);
-
-  // Default fallback client if no keys configured
-  if (list.length === 0) {
-    list.push(new ChatOpenAI({
-      apiKey: 'dummy_key',
-      model: 'gemini-3.5-flash-lite',
-      configuration: { baseURL: 'https://generativelanguage.googleapis.com/v1beta/openai/' },
-    }));
-  }
 
   return list;
 }
 
-export function getTutorLLM(temperature = 0.6) {
-  return getTutorLLMs(temperature)[0];
+export function getTutorLLM(temperature = 0.6): BaseChatModel | null {
+  const llms = getTutorLLMs(temperature);
+  return llms.length > 0 ? llms[0] : null;
 }
 
 // ---------------------------------------------------------------------------
@@ -333,8 +296,10 @@ ${recentTurns}`;
 }
 
 // ---------------------------------------------------------------------------
-// 7. Graph Compilation & Export
+// 7. Graph Compilation with Native LangGraph Checkpointer
 // ---------------------------------------------------------------------------
+
+export const tutorCheckpointer = new MemorySaver();
 
 const workflow = new StateGraph(TutorAgentState)
   .addNode('retrieve_context', retrieveContextNode)
@@ -347,4 +312,5 @@ const workflow = new StateGraph(TutorAgentState)
   .addEdge('reason_and_generate', 'extract_memories')
   .addEdge('extract_memories', END);
 
-export const tutorAgentGraph = workflow.compile();
+export const tutorAgentGraph = workflow.compile({ checkpointer: tutorCheckpointer });
+export default tutorAgentGraph;

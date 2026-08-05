@@ -5,7 +5,7 @@ import { openrouter } from '../../../lib/openrouter';
 
 export async function POST(req: NextRequest) {
   try {
-    const { messages, subject, fileContext, userId } = await req.json();
+    const { messages, subject, fileContext, userId, conversationId } = await req.json();
 
     if (!messages || !Array.isArray(messages) || messages.length === 0) {
       return NextResponse.json({ error: 'Messages array is required' }, { status: 400 });
@@ -18,14 +18,19 @@ export async function POST(req: NextRequest) {
     });
 
     try {
-      // Execute the LangGraph Agent workflow:
-      // START -> retrieve_context (pgvector + memory) -> manage_context_window -> reason_and_generate -> extract_memories -> END
-      const result = await tutorAgentGraph.invoke({
-        messages: lcMessages,
-        subject: subject !== 'Auto-detect' ? subject : undefined,
-        fileContext: fileContext || undefined,
-        userId: userId || 'default_user',
-      });
+      // Execute the LangGraph Agent workflow with native thread persistence
+      const threadId = conversationId || (userId ? `user_${userId}` : 'default_thread');
+      const result = await tutorAgentGraph.invoke(
+        {
+          messages: lcMessages,
+          subject: subject !== 'Auto-detect' ? subject : undefined,
+          fileContext: fileContext || undefined,
+          userId: userId || 'default_user',
+        },
+        {
+          configurable: { thread_id: threadId },
+        }
+      );
 
       return NextResponse.json({
         reply: result.response,

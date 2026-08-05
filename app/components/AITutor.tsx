@@ -281,6 +281,7 @@ export default function AITutor() {
           subject: subject !== 'Auto-detect' ? subject : undefined,
           fileContext,
           userId: 'default_user',
+          conversationId: convoId,
         }),
       });
 
