@@ -1,11 +1,11 @@
 import { Annotation, StateGraph, START, END, messagesStateReducer, MemorySaver } from '@langchain/langgraph';
 import { BaseMessage, HumanMessage, AIMessage, SystemMessage } from '@langchain/core/messages';
 import { BaseChatModel } from '@langchain/core/language_models/chat_models';
+import { Runnable } from '@langchain/core/runnables';
 import { ChatGoogleGenerativeAI } from '@langchain/google-genai';
 import { ChatGroq } from '@langchain/groq';
 import { searchVectorKnowledge } from '../vector';
 import { getDbMemories, addDbMemories } from '../db';
-import { openrouterJSON } from '../openrouter';
 
 export interface RetrievedDoc {
   id: string;
@@ -67,7 +67,7 @@ export const TutorAgentState = Annotation.Root({
 export type TutorStateType = typeof TutorAgentState.State;
 
 // ---------------------------------------------------------------------------
-// 2. Native LLM Client Factory (Gemini Primary, Groq Fallback)
+// 2. Native LLM Client Factory (Gemini Primary, Groq Fallback via LangChain)
 // ---------------------------------------------------------------------------
 
 export function getGeminiLLM(temperature = 0.6): BaseChatModel | null {
@@ -93,25 +93,30 @@ export function getGroqLLM(temperature = 0.6): BaseChatModel | null {
 }
 
 /**
- * Returns prioritized LLM clients:
- * 1. Google Gemini (Latest best free model: gemini-2.5-flash-lite / gemini-3.5-flash-lite)
- * 2. Groq (High-speed LPU fallback: openai/gpt-oss-120b or qwen/qwen3.8-27b)
+ * Returns a resilient LangChain Runnable model:
+ * Primary: Google Gemini (gemini-2.5-flash-lite / gemini-3.5-flash-lite)
+ * Fallback: Groq (openai/gpt-oss-120b or qwen) via native LangChain .withFallbacks()
  */
-export function getTutorLLMs(temperature = 0.6): BaseChatModel[] {
-  const list: BaseChatModel[] = [];
-
+export function getResilientTutorLLM(temperature = 0.6): Runnable {
   const gemini = getGeminiLLM(temperature);
-  if (gemini) list.push(gemini);
-
   const groq = getGroqLLM(temperature);
-  if (groq) list.push(groq);
 
-  return list;
+  if (gemini && groq) {
+    return gemini.withFallbacks({ fallbacks: [groq] });
+  }
+  if (gemini) return gemini;
+  if (groq) return groq;
+
+  // Fallback demo client
+  return new ChatGoogleGenerativeAI({
+    apiKey: 'dummy_key',
+    model: 'gemini-2.5-flash-lite',
+    temperature,
+  });
 }
 
-export function getTutorLLM(temperature = 0.6): BaseChatModel | null {
-  const llms = getTutorLLMs(temperature);
-  return llms.length > 0 ? llms[0] : null;
+export function getTutorLLM(temperature = 0.6): Runnable {
+  return getResilientTutorLLM(temperature);
 }
 
 // ---------------------------------------------------------------------------
@@ -161,17 +166,14 @@ async function manageContextWindowNode(state: TutorStateType): Promise<Partial<T
     .map(m => `${m._getType() === 'human' ? 'Student' : 'Tutor'}: ${String(m.content).slice(0, 400)}`)
     .join('\n');
 
-  const llms = getTutorLLMs(0.2);
-  const summaryPrompt = `Summarize this tutoring discussion concisely in 2-3 sentences. Focus on concepts covered and student problem points:\n\n${textToSummarize.slice(0, 3000)}`;
-
-  for (const llm of llms) {
-    try {
-      const res = await llm.invoke([new HumanMessage(summaryPrompt)]);
-      const summary = typeof res.content === 'string' ? res.content : '';
-      return { contextSummary: summary };
-    } catch (err: any) {
-      console.warn('[LangGraph] Summarization failover notice:', err.message || err);
-    }
+  try {
+    const llm = getResilientTutorLLM(0.2);
+    const summaryPrompt = `Summarize this tutoring discussion concisely in 2-3 sentences. Focus on concepts covered and student problem points:\n\n${textToSummarize.slice(0, 3000)}`;
+    const res = await llm.invoke([new HumanMessage(summaryPrompt)]);
+    const summary = typeof res.content === 'string' ? res.content : '';
+    return { contextSummary: summary };
+  } catch (err: any) {
+    console.warn('[LangGraph] Summarization fallback notice:', err.message || err);
   }
 
   // Quick heuristic summary fallback
@@ -227,23 +229,17 @@ Rules:
     ...recentMessages,
   ];
 
-  const llms = getTutorLLMs(0.7);
-  let lastError: any = null;
-
-  for (const llm of llms) {
-    try {
-      const result = await llm.invoke(promptMessages);
-      const responseText = typeof result.content === 'string' ? result.content : JSON.stringify(result.content);
-      return { response: responseText };
-    } catch (err: any) {
-      console.warn('[LangGraph] Tutor LLM invocation notice, trying fallback provider:', err.message || err);
-      lastError = err;
-    }
+  try {
+    const llm = getResilientTutorLLM(0.7);
+    const result = await llm.invoke(promptMessages);
+    const responseText = typeof result.content === 'string' ? result.content : JSON.stringify(result.content);
+    return { response: responseText };
+  } catch (err: any) {
+    console.error('[LangGraph] Tutor LLM invocation error:', err);
+    return {
+      response: `I encountered an issue processing your request: ${err.message || 'LLM service unavailable'}. Please verify your API keys in .env.local.`,
+    };
   }
-
-  return {
-    response: `I encountered an issue processing your request: ${lastError?.message || 'All LLM providers unavailable'}. Please verify your API keys in .env.local.`,
-  };
 }
 
 // ---------------------------------------------------------------------------
@@ -264,33 +260,19 @@ Return ONLY a valid JSON array of short strings, e.g. ["Preparing for JEE 2026",
 Conversation:
 ${recentTurns}`;
 
-  const llms = getTutorLLMs(0.1);
-  for (const llm of llms) {
-    try {
-      const res = await llm.invoke([new HumanMessage(extractionPrompt)]);
-      const text = typeof res.content === 'string' ? res.content : '';
-      const cleaned = text.replace(/```(?:json)?\s*\n?/gi, '').replace(/\n?```\s*$/gi, '').trim();
-      const facts = JSON.parse(cleaned);
-      if (Array.isArray(facts) && facts.length > 0) {
-        await addDbMemories(facts, state.subject, state.userId);
-        return { newExtractedMemories: facts };
-      }
-      return { newExtractedMemories: [] };
-    } catch {
-      // try next provider
-    }
-  }
-
   try {
-    const facts = await openrouterJSON<string[]>(
-      extractionPrompt,
-      'You are a student fact extraction agent. Return ONLY a JSON array.'
-    );
+    const llm = getResilientTutorLLM(0.1);
+    const res = await llm.invoke([new HumanMessage(extractionPrompt)]);
+    const text = typeof res.content === 'string' ? res.content : '';
+    const cleaned = text.replace(/```(?:json)?\s*\n?/gi, '').replace(/\n?```\s*$/gi, '').trim();
+    const facts = JSON.parse(cleaned);
     if (Array.isArray(facts) && facts.length > 0) {
       await addDbMemories(facts, state.subject, state.userId);
       return { newExtractedMemories: facts };
     }
-  } catch {}
+  } catch (err: any) {
+    console.warn('[LangGraph] Fact extraction notice:', err.message || err);
+  }
 
   return { newExtractedMemories: [] };
 }

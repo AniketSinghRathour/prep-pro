@@ -1,34 +1,25 @@
 import { prisma, isDatabaseAvailable } from './prisma';
+import { GoogleGenerativeAIEmbeddings } from '@langchain/google-genai';
 
 /**
- * Generate 768-dimensional vector embedding using Google Gemini API
+ * Generate 768-dimensional vector embedding using native LangChain GoogleGenerativeAIEmbeddings
  */
 export async function generateEmbedding(text: string): Promise<number[]> {
   const apiKey = process.env.GEMINI_API_KEY;
 
-  if (apiKey) {
+  if (apiKey && !apiKey.includes('your_')) {
     try {
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/text-embedding-004:embedContent?key=${apiKey}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            model: 'models/text-embedding-004',
-            content: { parts: [{ text: text.slice(0, 2048) }] },
-          }),
-        }
-      );
-
-      if (res.ok) {
-        const data = await res.json();
-        const values = data.embedding?.values;
-        if (Array.isArray(values) && values.length === 768) {
-          return values;
-        }
+      const embeddings = new GoogleGenerativeAIEmbeddings({
+        apiKey,
+        model: 'gemini-embedding-001',
+        outputDimensionality: 768,
+      });
+      const vector = await embeddings.embedQuery(text.slice(0, 2048));
+      if (Array.isArray(vector) && vector.length === 768) {
+        return vector;
       }
     } catch (err) {
-      console.warn('Gemini embedding failed, falling back to deterministic projection:', err);
+      console.warn('[LangChain] Gemini embedding failed, falling back to deterministic projection:', err);
     }
   }
 
