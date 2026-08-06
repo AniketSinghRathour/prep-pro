@@ -1,6 +1,6 @@
 'use client';
 import { useState, useEffect } from 'react';
-import { useTheme } from '../layout';
+import { useTheme } from '../shared/ThemeProvider';
 import {
   Sun, Moon, Trash2, Database, Palette, Info,
   CheckCircle2, AlertCircle, RefreshCw, Cpu, Server, Layers

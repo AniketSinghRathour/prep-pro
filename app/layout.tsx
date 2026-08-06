@@ -1,38 +1,31 @@
-'use client';
-import { useState, createContext, useContext, useEffect } from 'react';
-import type { Metadata } from "next";
-import "./globals.css";
+import type { Metadata } from 'next';
+import './globals.css';
+import { ClerkAuthProvider } from '../components/shared/ClerkAuthProvider';
+import { ThemeProvider } from '../components/shared/ThemeProvider';
 
-// Theme context
-export const ThemeCtx = createContext<{ theme: string; toggle: () => void }>({ theme: 'light', toggle: () => {} });
-export const useTheme = () => useContext(ThemeCtx);
+export const metadata: Metadata = {
+  title: 'PrepPro — High-Performance Exam Engine for JEE, NEET & CBSE',
+  description: 'Grounded LangGraph AI Tutor, SM-2 Spaced Repetition, and Real PYQ Practice backed by Neon Serverless PostgreSQL & pgvector.',
+  keywords: ['JEE 2026', 'NEET', 'CBSE Class 11', 'AI Tutor', 'Spaced Repetition', 'PYQ Practice', 'pgvector RAG'],
+};
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState('light');
-
-  useEffect(() => {
-    const saved = localStorage.getItem('theme') || 'light';
-    setTheme(saved);
-    document.documentElement.className = saved === 'light' ? 'light' : '';
-  }, []);
-
-  const toggle = () => {
-    const next = theme === 'dark' ? 'light' : 'dark';
-    setTheme(next);
-    localStorage.setItem('theme', next);
-    document.documentElement.className = next === 'light' ? 'light' : '';
-  };
-
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <title>PrepPro — Intelligent Study Platform</title>
-        <meta name="description" content="AI-powered spaced repetition, adaptive scheduling, practice testing, and personal tutoring — all in one place." />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+          rel="stylesheet"
+        />
       </head>
       <body>
-        <ThemeCtx.Provider value={{ theme, toggle }}>
-          {children}
-        </ThemeCtx.Provider>
+        <ClerkAuthProvider>
+          <ThemeProvider>
+            {children}
+          </ThemeProvider>
+        </ClerkAuthProvider>
       </body>
     </html>
   );

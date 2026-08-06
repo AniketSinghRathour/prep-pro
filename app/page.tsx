@@ -1,19 +1,20 @@
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import dynamic from 'next/dynamic';
-import Sidebar from './components/Sidebar';
-import Dashboard from './components/Dashboard';
-import SpacedRepetition from './components/SpacedRepetition';
-import StudyPlanner from './components/StudyPlanner';
-import PracticeQuestions from './components/PracticeQuestions';
-import AITutor from './components/AITutor';
-import VideoProcessor from './components/VideoProcessor';
-import AutoDub from './components/AutoDub';
-import Settings from './components/Settings';
-import ErrorBoundary from './components/ErrorBoundary';
+import Sidebar from '@/components/dashboard/Sidebar';
+import Dashboard from '@/components/dashboard/Dashboard';
+import SpacedRepetition from '@/components/spaced/SpacedRepetition';
+import StudyPlanner from '@/components/planner/StudyPlanner';
+import PracticeQuestions from '@/components/practice/PracticeQuestions';
+import AITutor from '@/components/tutor/AITutor';
+import VideoProcessor from '@/components/tools/VideoProcessor';
+import AutoDub from '@/components/tools/AutoDub';
+import Settings from '@/components/settings/Settings';
+import ErrorBoundary from '@/components/shared/ErrorBoundary';
+import LandingPage from '@/components/landing/LandingPage';
 import { Timer } from 'lucide-react';
 
-const StudyTimer = dynamic(() => import('./components/StudyTimer'), { ssr: false });
+const StudyTimer = dynamic(() => import('@/components/dashboard/StudyTimer'), { ssr: false });
 
 const MODULE_SUBJECTS: Record<string, string> = {
   spaced:   'Memory Engine',
@@ -25,8 +26,38 @@ const MODULE_SUBJECTS: Record<string, string> = {
 };
 
 export default function Home() {
+  const [inApp, setInApp] = useState(false);
   const [activeModule, setActiveModule] = useState('dashboard');
   const [showTimer, setShowTimer] = useState(true);
+
+  // Check URL hash or search params on mount to allow deep-linking
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('app') === 'true' || window.location.hash === '#app' || window.location.hash === '#workspace') {
+        setInApp(true);
+      }
+    }
+  }, []);
+
+  const handleLaunchTool = (tool: string) => {
+    const target = tool === 'dub' ? 'autodub' : tool;
+    setActiveModule(target);
+    setInApp(true);
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  if (!inApp) {
+    return (
+      <LandingPage
+        onEnterApp={() => setInApp(true)}
+        onLaunchTool={handleLaunchTool}
+      />
+    );
+  }
+
   const isTutor = activeModule === 'tutor';
 
   const renderModule = () => {
@@ -45,7 +76,11 @@ export default function Home() {
 
   return (
     <div style={{ display: 'flex', height: '100vh', overflow: 'hidden' }}>
-      <Sidebar activeModule={activeModule} setActiveModule={setActiveModule} />
+      <Sidebar
+        activeModule={activeModule}
+        setActiveModule={setActiveModule}
+        onExitToLanding={() => setInApp(false)}
+      />
 
       <main style={{
         flex: 1,
