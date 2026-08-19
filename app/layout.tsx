@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import { ClerkAuthProvider } from '../components/shared/ClerkAuthProvider';
-import { ThemeProvider } from '../components/shared/ThemeProvider';
+import { ThemeProvider, useTheme } from '../components/shared/ThemeProvider';
+
+export { useTheme };
 
 export const metadata: Metadata = {
   title: 'PrepPro — High-Performance Exam Engine for JEE, NEET & CBSE',

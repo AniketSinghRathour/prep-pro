@@ -36,6 +36,22 @@ function StatCard({ label, value, icon: Icon, color, sub }: { label: string; val
   );
 }
 
+const toDateKey = (dateVal: any): string => {
+  if (!dateVal) return '';
+  if (typeof dateVal === 'string') {
+    return dateVal.includes('T') ? dateVal.split('T')[0] : dateVal.slice(0, 10);
+  }
+  if (dateVal instanceof Date && !isNaN(dateVal.getTime())) {
+    return dateVal.toISOString().split('T')[0];
+  }
+  try {
+    const d = new Date(dateVal);
+    return !isNaN(d.getTime()) ? d.toISOString().split('T')[0] : '';
+  } catch {
+    return '';
+  }
+};
+
 function ActivityHeatmap({ sessions }: { sessions: any[] }) {
   const weeks = 13;
   const days = 7;
@@ -47,7 +63,7 @@ function ActivityHeatmap({ sessions }: { sessions: any[] }) {
       const dt = new Date(now);
       dt.setDate(now.getDate() - (w * 7 + (days - 1 - d)));
       const dateStr = dt.toISOString().split('T')[0];
-      const count = sessions.filter((s: any) => new Date(s.date).toISOString().startsWith(dateStr)).length;
+      const count = sessions.filter((s: any) => toDateKey(s.date) === dateStr).length;
       cells.push({ date: dateStr, count });
     }
   }
@@ -115,12 +131,12 @@ export default function Dashboard({ setActiveModule }: { setActiveModule: (m: st
     setSessions(s);
 
     const today = new Date().toISOString().split('T')[0];
-    const todaySessions = s.filter((x: any) => new Date(x.date).toISOString().startsWith(today));
+    const todaySessions = s.filter((x: any) => toDateKey(x.date) === today);
     const totalSecs = todaySessions.reduce((acc: number, x: any) => acc + (x.duration || 0), 0);
     setTodayMinutes(totalSecs);
 
     // Streak calculation
-    const uniqueDays = [...new Set(s.map((x: any) => new Date(x.date).toISOString().split('T')[0]))].sort().reverse() as string[];
+    const uniqueDays = [...new Set(s.map((x: any) => toDateKey(x.date)).filter(Boolean))].sort().reverse() as string[];
     let computedStreak = 0;
     let checkDate = new Date();
     for (const day of uniqueDays) {
@@ -304,7 +320,7 @@ export default function Dashboard({ setActiveModule }: { setActiveModule: (m: st
           <div style={{ marginTop: 16, display: 'flex', gap: 20 }}>
             {[
               { val: sessions.length, label: 'Sessions', color: 'var(--accent)' },
-              { val: [...new Set(sessions.map((s: any) => s.date?.split('T')[0]))].length, label: 'Active days', color: 'var(--emerald)' },
+              { val: [...new Set(sessions.map((s: any) => toDateKey(s.date)).filter(Boolean))].length, label: 'Active days', color: 'var(--emerald)' },
               {
                 val: `${Math.round(sessions.reduce((a: number, s: any) => a + (s.duration || 0), 0) / 3600)}h`,
                 label: 'Total study time', color: 'var(--amber)',

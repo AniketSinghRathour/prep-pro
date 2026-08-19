@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { Brain, Sparkles, ArrowRight, Sun, Moon } from 'lucide-react';
+import { Brain, ArrowRight, Sun, Moon } from 'lucide-react';
 import { useTheme } from '../shared/ThemeProvider';
 import { SignedIn, SignedOut, UserButton, SignInButton, SignUpButton } from '@clerk/nextjs';
 
@@ -42,10 +42,10 @@ export function Navbar({ onEnterApp }: NavbarProps) {
       top: 0,
       zIndex: 100,
       backdropFilter: 'blur(16px)',
-      background: 'rgba(9, 9, 11, 0.82)',
+      background: 'rgba(9, 9, 11, 0.85)',
       borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
       padding: '0 24px',
-      height: 64,
+      height: 56,
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'space-between',
@@ -53,53 +53,59 @@ export function Navbar({ onEnterApp }: NavbarProps) {
       {/* Brand */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <div style={{
-          width: 34,
-          height: 34,
-          borderRadius: 10,
-          background: 'linear-gradient(135deg, var(--accent), #9061f9)',
+          width: 28,
+          height: 28,
+          borderRadius: 6,
+          background: '#18181b',
+          border: '1px solid rgba(255, 255, 255, 0.12)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          boxShadow: '0 0 16px rgba(109, 94, 245, 0.35)',
         }}>
-          <Brain size={19} color="#ffffff" strokeWidth={2.2} />
+          <Brain size={16} color="var(--accent-h)" strokeWidth={2.2} />
         </div>
         <span style={{
-          fontFamily: 'Outfit, sans-serif',
-          fontWeight: 800,
-          fontSize: 18,
-          letterSpacing: '-0.03em',
-          color: 'var(--text)',
+          fontFamily: 'Inter, sans-serif',
+          fontWeight: 700,
+          fontSize: 15,
+          letterSpacing: '-0.02em',
+          color: '#ffffff',
         }}>
-          Prep<span style={{ color: 'var(--accent-h)' }}>Pro</span>
+          PrepPro
         </span>
         <span style={{
-          fontSize: 11,
-          fontWeight: 600,
-          padding: '2px 8px',
-          borderRadius: 12,
-          background: 'rgba(109, 94, 245, 0.12)',
-          border: '1px solid rgba(109, 94, 245, 0.25)',
-          color: 'var(--accent-h)',
-          marginLeft: 4,
+          fontSize: 10,
+          fontFamily: 'JetBrains Mono, monospace',
+          color: 'var(--text-3)',
+          padding: '2px 6px',
+          borderRadius: 4,
+          background: 'rgba(255, 255, 255, 0.04)',
+          border: '1px solid rgba(255, 255, 255, 0.06)',
         }}>
-          AI 2.0
+          v2.4
         </span>
       </div>
 
       {/* Nav Links */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 24, fontSize: 13.5, color: 'var(--text-2)' }} className="hidden-mobile">
-        <a href="#features" style={{ transition: 'color 0.15s' }} onMouseEnter={e => e.currentTarget.style.color = 'var(--text)'} onMouseLeave={e => e.currentTarget.style.color = 'var(--text-2)'}>
-          Features
+      <div style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 24,
+        fontSize: 13,
+        fontFamily: 'JetBrains Mono, monospace',
+        color: 'var(--text-2)',
+      }} className="hidden-mobile">
+        <a href="#live-engine" style={{ transition: 'color 0.15s', textDecoration: 'none', color: 'inherit' }} onMouseEnter={e => e.currentTarget.style.color = '#ffffff'} onMouseLeave={e => e.currentTarget.style.color = 'var(--text-2)'}>
+          // Live Engine
         </a>
-        <a href="#demo" style={{ transition: 'color 0.15s' }} onMouseEnter={e => e.currentTarget.style.color = 'var(--text)'} onMouseLeave={e => e.currentTarget.style.color = 'var(--text-2)'}>
-          Interactive Preview
+        <a href="#demo" style={{ transition: 'color 0.15s', textDecoration: 'none', color: 'inherit' }} onMouseEnter={e => e.currentTarget.style.color = '#ffffff'} onMouseLeave={e => e.currentTarget.style.color = 'var(--text-2)'}>
+          // Workbench
         </a>
-        <a href="#architecture" style={{ transition: 'color 0.15s' }} onMouseEnter={e => e.currentTarget.style.color = 'var(--text)'} onMouseLeave={e => e.currentTarget.style.color = 'var(--text-2)'}>
-          Architecture
+        <a href="#comparison" style={{ transition: 'color 0.15s', textDecoration: 'none', color: 'inherit' }} onMouseEnter={e => e.currentTarget.style.color = '#ffffff'} onMouseLeave={e => e.currentTarget.style.color = 'var(--text-2)'}>
+          // Benchmark
         </a>
-        <a href="#comparison" style={{ transition: 'color 0.15s' }} onMouseEnter={e => e.currentTarget.style.color = 'var(--text)'} onMouseLeave={e => e.currentTarget.style.color = 'var(--text-2)'}>
-          Why PrepPro
+        <a href="#architecture" style={{ transition: 'color 0.15s', textDecoration: 'none', color: 'inherit' }} onMouseEnter={e => e.currentTarget.style.color = '#ffffff'} onMouseLeave={e => e.currentTarget.style.color = 'var(--text-2)'}>
+          // Architecture
         </a>
       </div>
 
@@ -113,48 +119,75 @@ export function Navbar({ onEnterApp }: NavbarProps) {
             border: 'none',
             color: 'var(--text-2)',
             cursor: 'pointer',
-            padding: 7,
+            padding: 6,
             display: 'flex',
-            borderRadius: 8,
+            borderRadius: 6,
           }}
           title={theme === 'dark' ? 'Switch to Light' : 'Switch to Dark'}
         >
-          {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+          {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
         </button>
 
         {hasClerk ? (
           <>
             <SignedOut>
               <SignInButton mode="modal">
-                <button className="btn btn-ghost" style={{ fontSize: 13, height: 36, padding: '0 12px' }}>
+                <button
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: 'var(--text-2)',
+                    fontSize: 12.5,
+                    fontFamily: 'JetBrains Mono, monospace',
+                    cursor: 'pointer',
+                    padding: '0 8px',
+                  }}
+                >
                   Sign In
                 </button>
               </SignInButton>
               <SignUpButton mode="modal">
                 <button
-                  className="btn btn-primary"
                   style={{
-                    fontSize: 13,
-                    height: 36,
-                    padding: '0 14px',
+                    fontSize: 12.5,
+                    height: 32,
+                    padding: '0 12px',
                     display: 'flex',
                     alignItems: 'center',
-                    gap: 8,
+                    gap: 6,
+                    borderRadius: 6,
+                    background: 'rgba(255, 255, 255, 0.08)',
+                    border: '1px solid rgba(255, 255, 255, 0.14)',
+                    color: '#ffffff',
+                    cursor: 'pointer',
+                    fontFamily: 'JetBrains Mono, monospace',
                   }}
                 >
-                  <GoogleIcon size={14} />
-                  <span>Continue with Google</span>
+                  <GoogleIcon size={13} />
+                  <span>Google Auth</span>
                 </button>
               </SignUpButton>
             </SignedOut>
             <SignedIn>
               <button
                 onClick={onEnterApp}
-                className="btn btn-primary"
-                style={{ fontSize: 13, height: 36, padding: '0 14px', display: 'flex', alignItems: 'center', gap: 6 }}
+                style={{
+                  fontSize: 12.5,
+                  height: 32,
+                  padding: '0 12px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  borderRadius: 6,
+                  background: 'var(--accent)',
+                  border: 'none',
+                  color: '#ffffff',
+                  cursor: 'pointer',
+                  fontWeight: 600,
+                }}
               >
-                <span>Open Workspace</span>
-                <ArrowRight size={14} />
+                <span>Workspace</span>
+                <ArrowRight size={13} />
               </button>
               <UserButton />
             </SignedIn>
@@ -162,21 +195,27 @@ export function Navbar({ onEnterApp }: NavbarProps) {
         ) : (
           <button
             onClick={onEnterApp}
-            className="btn btn-primary"
             style={{
-              fontSize: 13,
-              height: 36,
-              padding: '0 14px',
+              fontSize: 12.5,
+              height: 32,
+              padding: '0 12px',
               display: 'flex',
               alignItems: 'center',
-              gap: 8,
+              gap: 6,
+              borderRadius: 6,
+              background: 'rgba(255, 255, 255, 0.08)',
+              border: '1px solid rgba(255, 255, 255, 0.14)',
+              color: '#ffffff',
+              cursor: 'pointer',
+              fontFamily: 'JetBrains Mono, monospace',
             }}
           >
-            <GoogleIcon size={14} />
-            <span>Sign In with Google</span>
+            <GoogleIcon size={13} />
+            <span>Google Auth</span>
           </button>
         )}
       </div>
     </nav>
   );
 }
+export default Navbar;
