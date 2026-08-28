@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { Brain, ArrowRight, Sun, Moon } from 'lucide-react';
 import { useTheme } from '../shared/ThemeProvider';
-import { SignedIn, SignedOut, UserButton, SignInButton, SignUpButton } from '@clerk/nextjs';
+import { Show, UserButton, SignInButton, SignUpButton } from '@clerk/nextjs';
 
 // SVG Google Icon
 export function GoogleIcon({ size = 16 }: { size?: number }) {
@@ -130,7 +130,7 @@ export function Navbar({ onEnterApp }: NavbarProps) {
 
         {hasClerk ? (
           <>
-            <SignedOut>
+            <Show when="signed-out">
               <SignInButton mode="modal">
                 <button
                   style={{
@@ -156,19 +156,19 @@ export function Navbar({ onEnterApp }: NavbarProps) {
                     alignItems: 'center',
                     gap: 6,
                     borderRadius: 6,
-                    background: 'rgba(255, 255, 255, 0.08)',
-                    border: '1px solid rgba(255, 255, 255, 0.14)',
+                    background: 'var(--accent)',
+                    border: 'none',
                     color: '#ffffff',
                     cursor: 'pointer',
-                    fontFamily: 'JetBrains Mono, monospace',
+                    fontWeight: 600,
                   }}
                 >
-                  <GoogleIcon size={13} />
-                  <span>Google Auth</span>
+                  <span>Get Started</span>
+                  <ArrowRight size={13} />
                 </button>
               </SignUpButton>
-            </SignedOut>
-            <SignedIn>
+            </Show>
+            <Show when="signed-in">
               <button
                 onClick={onEnterApp}
                 style={{
@@ -190,29 +190,50 @@ export function Navbar({ onEnterApp }: NavbarProps) {
                 <ArrowRight size={13} />
               </button>
               <UserButton />
-            </SignedIn>
+            </Show>
           </>
         ) : (
-          <button
-            onClick={onEnterApp}
-            style={{
-              fontSize: 12.5,
-              height: 32,
-              padding: '0 12px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-              borderRadius: 6,
-              background: 'rgba(255, 255, 255, 0.08)',
-              border: '1px solid rgba(255, 255, 255, 0.14)',
-              color: '#ffffff',
-              cursor: 'pointer',
-              fontFamily: 'JetBrains Mono, monospace',
-            }}
-          >
-            <GoogleIcon size={13} />
-            <span>Google Auth</span>
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <a
+              href="/sign-in"
+              style={{
+                fontSize: 12.5,
+                height: 32,
+                padding: '0 12px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 6,
+                borderRadius: 6,
+                background: 'rgba(255, 255, 255, 0.08)',
+                border: '1px solid rgba(255, 255, 255, 0.14)',
+                color: '#ffffff',
+                textDecoration: 'none',
+                fontFamily: 'JetBrains Mono, monospace',
+              }}
+            >
+              <span>Sign In</span>
+            </a>
+            <button
+              onClick={onEnterApp}
+              style={{
+                fontSize: 12.5,
+                height: 32,
+                padding: '0 12px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 6,
+                borderRadius: 6,
+                background: 'var(--accent)',
+                border: 'none',
+                color: '#ffffff',
+                cursor: 'pointer',
+                fontWeight: 600,
+              }}
+            >
+              <span>Workspace</span>
+              <ArrowRight size={13} />
+            </button>
+          </div>
         )}
       </div>
     </nav>

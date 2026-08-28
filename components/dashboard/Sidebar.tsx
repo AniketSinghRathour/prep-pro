@@ -4,7 +4,7 @@ import {
   LayoutDashboard, BrainCircuit, CalendarDays, Zap,
   MessageSquare, Video, Settings, ChevronLeft, ChevronRight, Sparkles, Home
 } from 'lucide-react';
-import { SignedIn, UserButton } from '@clerk/nextjs';
+import { Show, UserButton } from '@clerk/nextjs';
 
 interface SidebarProps {
   activeModule: string;
@@ -124,7 +124,7 @@ export default function Sidebar({ activeModule, setActiveModule, onExitToLanding
             background: 'rgba(255, 255, 255, 0.03)',
             marginBottom: 4,
           }}>
-            <SignedIn>
+            <Show when="signed-in">
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <UserButton />
                 {!collapsed && (
@@ -133,7 +133,7 @@ export default function Sidebar({ activeModule, setActiveModule, onExitToLanding
                   </span>
                 )}
               </div>
-            </SignedIn>
+            </Show>
           </div>
         )}
 

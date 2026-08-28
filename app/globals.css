@@ -385,3 +385,89 @@ select.input option { background: var(--bg-3); color: var(--text); }
   color: var(--text-3);
   font-family: 'Inter', sans-serif;
 }
+
+/* =============================================
+   CLERK AUTHENTICATION OVERRIDES
+   ============================================= */
+.cl-modalBackdrop {
+  backdrop-filter: blur(12px) !important;
+  background-color: rgba(0, 0, 0, 0.75) !important;
+}
+
+.cl-card {
+  border-radius: 14px !important;
+  background-color: #121215 !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  box-shadow: 0 24px 64px -12px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.05) !important;
+}
+
+.light .cl-card {
+  background-color: #ffffff !important;
+  border: 1px solid rgba(0, 0, 0, 0.1) !important;
+  box-shadow: 0 20px 48px -10px rgba(0, 0, 0, 0.12) !important;
+}
+
+.cl-socialButtonsBlockButton {
+  background-color: #1c1c22 !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-radius: 8px !important;
+  height: 42px !important;
+  transition: all 0.15s ease !important;
+}
+
+.cl-socialButtonsBlockButton:hover {
+  background-color: #26262e !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
+}
+
+.light .cl-socialButtonsBlockButton {
+  background-color: #f4f4f5 !important;
+  border: 1px solid rgba(0, 0, 0, 0.12) !important;
+}
+
+.light .cl-socialButtonsBlockButton:hover {
+  background-color: #e4e4e7 !important;
+}
+
+.cl-socialButtonsBlockButtonText {
+  color: #ffffff !important;
+  font-weight: 600 !important;
+  font-size: 13.5px !important;
+}
+
+.light .cl-socialButtonsBlockButtonText {
+  color: #09090b !important;
+}
+
+.cl-formFieldInput {
+  background-color: #18181c !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 8px !important;
+  color: #ffffff !important;
+  height: 42px !important;
+}
+
+.light .cl-formFieldInput {
+  background-color: #f9f9fb !important;
+  border: 1px solid rgba(0, 0, 0, 0.12) !important;
+  color: #09090b !important;
+}
+
+.cl-formButtonPrimary {
+  background-color: #6d5ef5 !important;
+  border-radius: 8px !important;
+  height: 42px !important;
+  font-weight: 600 !important;
+  font-size: 14px !important;
+  box-shadow: 0 4px 16px rgba(109, 94, 245, 0.35) !important;
+}
+
+.cl-formButtonPrimary:hover {
+  background-color: #5b4ee0 !important;
+}
+
+.cl-footerActionLink {
+  color: #8b7cf8 !important;
+  font-weight: 500 !important;
+}
+

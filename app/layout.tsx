@@ -23,11 +23,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body>
-        <ClerkAuthProvider>
-          <ThemeProvider>
+        <ThemeProvider>
+          <ClerkAuthProvider>
             {children}
-          </ThemeProvider>
-        </ClerkAuthProvider>
+          </ClerkAuthProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

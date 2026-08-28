@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { ArrowRight, Terminal, CheckCircle2, AlertTriangle, RotateCcw, Cpu, Database } from 'lucide-react';
 import { GoogleIcon } from './Navbar';
-import { SignedIn, SignedOut, SignUpButton } from '@clerk/nextjs';
+import { Show, SignUpButton } from '@clerk/nextjs';
 
 interface HeroSectionProps {
   onEnterApp: () => void;
@@ -220,13 +220,13 @@ export function HeroSection({ onEnterApp }: HeroSectionProps) {
         }}>
           {hasClerk ? (
             <>
-              <SignedOut>
+              <Show when="signed-out">
                 <SignUpButton mode="modal">
                   <button
                     className="btn btn-primary"
                     style={{
                       height: 44,
-                      padding: '0 20px',
+                      padding: '0 22px',
                       fontSize: 14,
                       fontWeight: 600,
                       display: 'flex',
@@ -237,12 +237,12 @@ export function HeroSection({ onEnterApp }: HeroSectionProps) {
                       boxShadow: '0 4px 16px rgba(109, 94, 245, 0.35)',
                     }}
                   >
-                    <GoogleIcon size={16} />
-                    <span>Continue with Google</span>
+                    <span>Start Preparing Free</span>
+                    <ArrowRight size={15} />
                   </button>
                 </SignUpButton>
-              </SignedOut>
-              <SignedIn>
+              </Show>
+              <Show when="signed-in">
                 <button
                   onClick={onEnterApp}
                   className="btn btn-primary"
@@ -262,15 +262,15 @@ export function HeroSection({ onEnterApp }: HeroSectionProps) {
                   <span>Launch Workspace</span>
                   <ArrowRight size={15} />
                 </button>
-              </SignedIn>
+              </Show>
             </>
           ) : (
-            <button
-              onClick={onEnterApp}
+            <a
+              href="/sign-in"
               className="btn btn-primary"
               style={{
                 height: 44,
-                padding: '0 20px',
+                padding: '0 22px',
                 fontSize: 14,
                 fontWeight: 600,
                 display: 'flex',
@@ -279,11 +279,13 @@ export function HeroSection({ onEnterApp }: HeroSectionProps) {
                 borderRadius: 8,
                 background: 'var(--accent)',
                 boxShadow: '0 4px 16px rgba(109, 94, 245, 0.35)',
+                textDecoration: 'none',
+                color: '#ffffff',
               }}
             >
-              <GoogleIcon size={16} />
-              <span>Continue with Google</span>
-            </button>
+              <span>Start Preparing Free</span>
+              <ArrowRight size={15} />
+            </a>
           )}
 
           <a
