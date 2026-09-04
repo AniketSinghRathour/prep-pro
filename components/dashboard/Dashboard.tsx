@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState, useCallback } from 'react';
-import { fetchConcepts, fetchSessions, recordSession, SUBJECTS } from '../../lib/store';
+import { fetchConcepts, fetchSessions, recordSession, SUBJECTS } from '@/lib/store';
 import {
   Brain, Clock, Flame, BookOpen, BarChart3, ArrowRight,
   TrendingUp, Target, CheckCircle2, AlertCircle, Sparkles,

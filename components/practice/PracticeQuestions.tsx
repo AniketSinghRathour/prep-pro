@@ -8,7 +8,7 @@ import {
   updateConceptReview,
   SUBJECTS,
   TOPICS
-} from '../../lib/store';
+} from '@/lib/store';
 import { Zap, Loader2, Lightbulb, BookOpen, RotateCcw, CheckCircle2, XCircle } from 'lucide-react';
 
 interface Question {

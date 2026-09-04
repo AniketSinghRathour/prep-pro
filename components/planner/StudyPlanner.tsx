@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { SUBJECTS, fetchConcepts, Concept } from '../../lib/store';
+import { SUBJECTS, fetchConcepts, Concept } from '@/lib/store';
 import { CalendarDays, Loader2, RotateCcw, ChevronDown } from 'lucide-react';
 
 interface PlanDay {

@@ -1,8 +1,8 @@
 'use client';
 import { useState } from 'react';
-import { SUBJECTS } from '../../lib/store';
-import { exportToMarkdown, downloadAsMarkdown, downloadAsJSON } from '../../lib/export';
-import { speak, stopSpeaking } from '../../lib/tts';
+import { SUBJECTS } from '@/lib/store';
+import { exportToMarkdown, downloadAsMarkdown, downloadAsJSON } from '@/lib/export';
+import { speak, stopSpeaking } from '@/lib/tts';
 import {
   Video, Loader2, Download, X, ChevronLeft, ChevronRight,
   Volume2, VolumeX, RotateCcw, BookOpen, LayoutList, FileQuestion, Map

@@ -1,12 +1,12 @@
 'use client';
 import { useState, useRef, useEffect, useCallback, memo } from 'react';
-import { SUBJECTS } from '../../lib/store';
+import { SUBJECTS } from '@/lib/store';
 import {
   Conversation, ChatMessage, ChatAttachment,
   createConversation, getAllConversations, appendMessageToConversation,
   deleteConversation, autoTitle,
-} from '../../lib/chatStore';
-import { fetchMemories, deleteMemory, MemoryItem } from '../../lib/memory';
+} from '@/lib/chatStore';
+import { fetchMemories, deleteMemory, MemoryItem } from '@/lib/memory';
 import {
   MessageSquare, Plus, Trash2, Brain, Paperclip, Mic, MicOff,
   Volume2, VolumeX, Send, PanelLeftClose, PanelLeftOpen, Pencil, Check, X, Loader2

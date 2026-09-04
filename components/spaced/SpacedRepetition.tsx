@@ -9,7 +9,7 @@ import {
   deleteConcept,
   SUBJECTS,
   TOPICS
-} from '../../lib/store';
+} from '@/lib/store';
 import {
   BrainCircuit, Plus, BarChart2, Clock, CheckCircle2,
   Percent, Trash2, ChevronDown, ChevronUp, Loader2, BookOpen

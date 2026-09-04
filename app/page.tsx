@@ -1,20 +1,18 @@
 'use client';
 import { useState, useEffect } from 'react';
 import dynamic from 'next/dynamic';
-import Sidebar from '@/components/dashboard/Sidebar';
-import Dashboard from '@/components/dashboard/Dashboard';
-import SpacedRepetition from '@/components/spaced/SpacedRepetition';
-import StudyPlanner from '@/components/planner/StudyPlanner';
-import PracticeQuestions from '@/components/practice/PracticeQuestions';
-import AITutor from '@/components/tutor/AITutor';
-import VideoProcessor from '@/components/tools/VideoProcessor';
-import AutoDub from '@/components/tools/AutoDub';
-import Settings from '@/components/settings/Settings';
-import ErrorBoundary from '@/components/shared/ErrorBoundary';
-import LandingPage from '@/components/landing/LandingPage';
+import { Sidebar, Dashboard } from '@/components/dashboard';
+import { SpacedRepetition } from '@/components/spaced';
+import { StudyPlanner } from '@/components/planner';
+import { PracticeQuestions } from '@/components/practice';
+import { AITutor } from '@/components/tutor';
+import { VideoProcessor, AutoDub } from '@/components/tools';
+import { Settings } from '@/components/settings';
+import { ErrorBoundary } from '@/components/shared';
+import { LandingPage } from '@/components/landing';
 import { Timer } from 'lucide-react';
 
-const StudyTimer = dynamic(() => import('@/components/dashboard/StudyTimer'), { ssr: false });
+const StudyTimer = dynamic(() => import('@/components/dashboard').then(m => m.StudyTimer), { ssr: false });
 
 const MODULE_SUBJECTS: Record<string, string> = {
   spaced:   'Memory Engine',
