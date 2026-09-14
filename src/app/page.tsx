@@ -1,18 +1,18 @@
 'use client';
 import { useState, useEffect } from 'react';
 import dynamic from 'next/dynamic';
-import { Sidebar, Dashboard } from '@/components/dashboard';
-import { SpacedRepetition } from '@/components/spaced';
-import { StudyPlanner } from '@/components/planner';
-import { PracticeQuestions } from '@/components/practice';
-import { AITutor } from '@/components/tutor';
-import { VideoProcessor, AutoDub } from '@/components/tools';
-import { Settings } from '@/components/settings';
-import { ErrorBoundary } from '@/components/shared';
-import { LandingPage } from '@/components/landing';
+import { Sidebar, Dashboard } from '@/features/dashboard';
+import { SpacedRepetition } from '@/features/spaced-repetition';
+import { StudyPlanner } from '@/features/planner';
+import { PracticeQuestions } from '@/features/practice';
+import { AITutor } from '@/features/tutor';
+import { VideoProcessor, AutoDub } from '@/features/media-tools';
+import { Settings } from '@/features/settings';
+import { ErrorBoundary } from '@/core/components';
+import { LandingPage } from '@/features/landing';
 import { Timer } from 'lucide-react';
 
-const StudyTimer = dynamic(() => import('@/components/dashboard').then(m => m.StudyTimer), { ssr: false });
+const StudyTimer = dynamic<{ subject?: string }>(() => import('@/features/dashboard').then(m => m.StudyTimer), { ssr: false });
 
 const MODULE_SUBJECTS: Record<string, string> = {
   spaced:   'Memory Engine',

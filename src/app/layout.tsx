@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import './globals.css';
-import { ClerkAuthProvider, ThemeProvider, useTheme } from '@/components/shared';
+import { ClerkAuthProvider, ThemeProvider, useTheme } from '@/core/components';
 
 export { useTheme };
 
