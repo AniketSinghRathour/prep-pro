@@ -9,7 +9,7 @@ import {
   deleteConcept,
   SUBJECTS,
   TOPICS
-} from '@/lib/store';
+} from '@/core/services/store';
 import {
   BrainCircuit, Plus, BarChart2, Clock, CheckCircle2,
   Percent, Trash2, ChevronDown, ChevronUp, Loader2, BookOpen
@@ -59,7 +59,7 @@ export default function SpacedRepetition() {
     if (cardData[concept.id]) return;
     setLoadingCard(true);
     try {
-      const res = await fetch('/api/concept', {
+      const res = await fetch('/api/study/card', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ subject: concept.subject, topic: concept.topic, conceptName: concept.name }),
       });
@@ -81,7 +81,7 @@ export default function SpacedRepetition() {
     if (added) {
       setConcepts(prev => [added, ...prev]);
       try {
-        const res = await fetch('/api/concept', {
+        const res = await fetch('/api/study/card', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ subject: added.subject, topic: added.topic, conceptName: added.name }),
         });

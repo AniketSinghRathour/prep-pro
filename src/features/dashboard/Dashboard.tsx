@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState, useCallback } from 'react';
-import { fetchConcepts, fetchSessions, recordSession, SUBJECTS } from '@/lib/store';
+import { fetchConcepts, fetchSessions, recordSession, SUBJECTS } from '@/core/services/store';
 import {
   Brain, Clock, Flame, BookOpen, BarChart3, ArrowRight,
   TrendingUp, Target, CheckCircle2, AlertCircle, Sparkles,
@@ -155,7 +155,7 @@ export default function Dashboard({ setActiveModule }: { setActiveModule: (m: st
     setLoadingInsights(true);
     const weakSubjects = [...new Set(concepts.filter(c => c.quality <= 2).map(c => c.subject))];
     try {
-      const res = await fetch('/api/analytics', {
+      const res = await fetch('/api/study/analytics', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ concepts: concepts.slice(0, 20), sessions: sessions.slice(-30), weakSubjects }),
       });

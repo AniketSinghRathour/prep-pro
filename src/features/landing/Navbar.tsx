@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { Brain, ArrowRight, Sun, Moon } from 'lucide-react';
-import { useTheme } from '@/core/components/ThemeProvider';
+import { useTheme } from '@/core/providers/ThemeProvider';
 import { Show, UserButton, SignInButton, SignUpButton } from '@clerk/nextjs';
 
 // SVG Google Icon

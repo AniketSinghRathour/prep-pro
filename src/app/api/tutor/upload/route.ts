@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { parseFileBuffer } from '@/lib/fileParser';
+import { parseFileBuffer } from '@/core/services/fileParser';
 
 export const runtime = 'nodejs';
 

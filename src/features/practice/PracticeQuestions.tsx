@@ -8,7 +8,7 @@ import {
   updateConceptReview,
   SUBJECTS,
   TOPICS
-} from '@/lib/store';
+} from '@/core/services/store';
 import { Zap, Loader2, Lightbulb, BookOpen, RotateCcw, CheckCircle2, XCircle } from 'lucide-react';
 
 interface Question {
@@ -34,7 +34,7 @@ export default function PracticeQuestions() {
     if (!config.topic) return;
     setLoading(true); setError(''); setAnswers({}); setSubmitted(false); setShowHints({}); setShowExplanations({});
     try {
-      const res  = await fetch('/api/practice', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(config) });
+      const res  = await fetch('/api/study/practice', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(config) });
       const data = await res.json();
       if (data.questions) setQuestions(data.questions);
       else setError(data.error || 'Failed to generate questions. Please try again.');

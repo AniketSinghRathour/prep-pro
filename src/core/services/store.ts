@@ -52,7 +52,7 @@ export function calculateNextReview(concept: Concept, quality: number): Concept 
 
 export async function fetchConcepts(): Promise<Concept[]> {
   try {
-    const res = await fetch('/api/concepts', { cache: 'no-store' });
+    const res = await fetch('/api/study/concepts', { cache: 'no-store' });
     if (!res.ok) throw new Error('Failed to fetch concepts');
     const data = await res.json();
     return (data.concepts || []).map((c: any) => ({
@@ -73,7 +73,7 @@ export async function createConcept(input: {
   notes?: string;
 }): Promise<Concept | null> {
   try {
-    const res = await fetch('/api/concepts', {
+    const res = await fetch('/api/study/concepts', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(input),
@@ -96,7 +96,7 @@ export async function updateConceptReview(
   quality: number
 ): Promise<Concept | null> {
   try {
-    const res = await fetch('/api/concepts', {
+    const res = await fetch('/api/study/concepts', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ conceptId, quality }),
@@ -116,7 +116,7 @@ export async function updateConceptReview(
 
 export async function deleteConcept(conceptId: string): Promise<boolean> {
   try {
-    const res = await fetch(`/api/concepts?id=${encodeURIComponent(conceptId)}`, {
+    const res = await fetch(`/api/study/concepts?id=${encodeURIComponent(conceptId)}`, {
       method: 'DELETE',
     });
     return res.ok;
@@ -128,7 +128,7 @@ export async function deleteConcept(conceptId: string): Promise<boolean> {
 
 export async function fetchSessions(): Promise<StudySession[]> {
   try {
-    const res = await fetch('/api/sessions', { cache: 'no-store' });
+    const res = await fetch('/api/study/sessions', { cache: 'no-store' });
     if (!res.ok) throw new Error('Failed to fetch sessions');
     const data = await res.json();
     return (data.sessions || []).map((s: any) => ({
@@ -148,7 +148,7 @@ export async function recordSession(session: {
   date?: string | Date;
 }): Promise<StudySession | null> {
   try {
-    const res = await fetch('/api/sessions', {
+    const res = await fetch('/api/study/sessions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(session),

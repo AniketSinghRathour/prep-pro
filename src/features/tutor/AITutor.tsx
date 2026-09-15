@@ -1,12 +1,12 @@
 'use client';
 import { useState, useRef, useEffect, useCallback, memo } from 'react';
-import { SUBJECTS } from '@/lib/store';
+import { SUBJECTS } from '@/core/services/store';
 import {
   Conversation, ChatMessage, ChatAttachment,
   createConversation, getAllConversations, appendMessageToConversation,
   deleteConversation, autoTitle,
-} from '@/lib/chatStore';
-import { fetchMemories, deleteMemory, MemoryItem } from '@/lib/memory';
+} from '@/core/services/chatStore';
+import { fetchMemories, deleteMemory, MemoryItem } from '@/core/services/memory';
 import {
   MessageSquare, Plus, Trash2, Brain, Paperclip, Mic, MicOff,
   Volume2, VolumeX, Send, PanelLeftClose, PanelLeftOpen, Pencil, Check, X, Loader2
@@ -228,7 +228,7 @@ export default function AITutor() {
         setPendingFile({ filename: data.filename, text: data.text });
         setAttachments(prev => [...prev, att]);
         // Index into pgvector for semantic knowledge retrieval
-        fetch('/api/vector', {
+        fetch('/api/tutor/vector', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

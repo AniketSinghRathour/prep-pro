@@ -1,6 +1,6 @@
 'use client';
 import { useState, useEffect } from 'react';
-import { useTheme } from '@/components/shared';
+import { useTheme } from '@/core/providers/ThemeProvider';
 import {
   Sun, Moon, Trash2, Database, Palette, Info,
   CheckCircle2, AlertCircle, RefreshCw, Cpu, Server, Layers
@@ -23,7 +23,7 @@ export default function Settings() {
   const fetchStatus = async () => {
     setLoadingStatus(true);
     try {
-      const res = await fetch('/api/db/status');
+      const res = await fetch('/api/system/db-status');
       if (res.ok) {
         const data = await res.json();
         setDbStatus(data);
@@ -47,7 +47,7 @@ export default function Settings() {
   const clearData = async () => {
     if (confirm('This will permanently delete all your concepts, sessions, and memory history. Continue?')) {
       try {
-        await fetch('/api/memories?all=true', { method: 'DELETE' });
+        await fetch('/api/tutor/memories?all=true', { method: 'DELETE' });
         setCleared(true);
         setTimeout(() => setCleared(false), 4000);
       } catch (err) {

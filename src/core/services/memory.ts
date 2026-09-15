@@ -11,7 +11,7 @@ let cachedMemories: MemoryItem[] = [];
 
 export async function fetchMemories(): Promise<MemoryItem[]> {
   try {
-    const res = await fetch('/api/memories', { cache: 'no-store' });
+    const res = await fetch('/api/tutor/memories', { cache: 'no-store' });
     if (res.ok) {
       const data = await res.json();
       cachedMemories = data.memories || [];
@@ -31,7 +31,7 @@ export async function addMemories(facts: string[], subject?: string): Promise<Me
   if (clean.length === 0) return [];
 
   try {
-    const res = await fetch('/api/memories', {
+    const res = await fetch('/api/tutor/memories', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ facts: clean, subject }),
@@ -60,7 +60,7 @@ export async function addMemories(facts: string[], subject?: string): Promise<Me
 export async function deleteMemory(id: string): Promise<void> {
   cachedMemories = cachedMemories.filter(m => m.id !== id);
   try {
-    await fetch(`/api/memories?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+    await fetch(`/api/tutor/memories?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
   } catch (err) {
     console.error('deleteMemory error:', err);
   }
@@ -69,7 +69,7 @@ export async function deleteMemory(id: string): Promise<void> {
 export async function clearAllMemories(): Promise<void> {
   cachedMemories = [];
   try {
-    await fetch('/api/memories?all=true', { method: 'DELETE' });
+    await fetch('/api/tutor/memories?all=true', { method: 'DELETE' });
   } catch (err) {
     console.error('clearAllMemories error:', err);
   }

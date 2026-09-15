@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { SUBJECTS, fetchConcepts, Concept } from '@/lib/store';
+import { SUBJECTS, fetchConcepts, Concept } from '@/core/services/store';
 import { CalendarDays, Loader2, RotateCcw, ChevronDown } from 'lucide-react';
 
 interface PlanDay {
@@ -45,7 +45,7 @@ export default function StudyPlanner() {
       combinedWeakAreas = combinedWeakAreas ? auto + combinedWeakAreas : auto;
     }
     try {
-      const res  = await fetch('/api/planner', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...form, weakAreas: combinedWeakAreas }) });
+      const res  = await fetch('/api/study/planner', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...form, weakAreas: combinedWeakAreas }) });
       const data = await res.json();
       if (data.plan) setPlan(data.plan);
       else setError(data.error || 'Failed to generate plan. Please try again.');

@@ -1,8 +1,8 @@
 'use client';
 import { useState } from 'react';
-import { SUBJECTS } from '@/lib/store';
-import { exportToMarkdown, downloadAsMarkdown, downloadAsJSON } from '@/lib/export';
-import { speak, stopSpeaking } from '@/lib/tts';
+import { SUBJECTS } from '@/core/services/store';
+import { exportToMarkdown, downloadAsMarkdown, downloadAsJSON } from '@/core/services/export';
+import { speak, stopSpeaking } from '@/core/ai/tts';
 import {
   Video, Loader2, Download, X, ChevronLeft, ChevronRight,
   Volume2, VolumeX, RotateCcw, BookOpen, LayoutList, FileQuestion, Map
@@ -36,7 +36,7 @@ export default function VideoProcessor() {
     if (!url.trim()) return;
     setLoading(true); setError('');
     try {
-      const res  = await fetch('/api/video', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ videoUrl: url, videoTitle: title, subject }) });
+      const res  = await fetch('/api/media/video', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ videoUrl: url, videoTitle: title, subject }) });
       const data = await res.json();
       if (data.notes) {
         setNotes(data.notes); setActiveTab('notes');

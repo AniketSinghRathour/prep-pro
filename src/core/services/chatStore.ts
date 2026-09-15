@@ -30,7 +30,7 @@ let hasFetched = false;
 
 export async function getAllConversations(): Promise<Conversation[]> {
   try {
-    const res = await fetch('/api/chat', { cache: 'no-store' });
+    const res = await fetch('/api/tutor/chat', { cache: 'no-store' });
     if (res.ok) {
       const data = await res.json();
       cachedConversations = (data.conversations || []).map((c: any) => ({
@@ -62,7 +62,7 @@ export function getCachedConversations(): Conversation[] {
 export async function createConversation(title?: string): Promise<Conversation> {
   const convoTitle = title || 'New Conversation';
   try {
-    const res = await fetch('/api/chat', {
+    const res = await fetch('/api/tutor/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'create', title: convoTitle }),
@@ -119,7 +119,7 @@ export async function appendMessageToConversation(
 
   // Sync to database
   try {
-    const res = await fetch('/api/chat', {
+    const res = await fetch('/api/tutor/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -145,7 +145,7 @@ export async function appendMessageToConversation(
 export async function deleteConversation(id: string): Promise<void> {
   cachedConversations = cachedConversations.filter(c => c.id !== id);
   try {
-    await fetch(`/api/chat?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+    await fetch(`/api/tutor/chat?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
   } catch (err) {
     console.error('deleteConversation error:', err);
   }

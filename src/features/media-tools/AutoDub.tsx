@@ -81,7 +81,7 @@ export default function AutoDub() {
     
     pollingRef.current = setInterval(async () => {
       try {
-        const res = await fetch(`/api/dub/status?id=${id}`);
+        const res = await fetch(`/api/media/dub/status?id=${id}`);
         const data = await res.json();
         
         if (data.status === 'dubbed') {
@@ -91,7 +91,7 @@ export default function AutoDub() {
           
           // Fetch the dubbed audio
           const langCode = languageMap[language] || 'hi';
-          const audioRes = await fetch(`/api/dub/audio?id=${id}&lang=${langCode}`);
+          const audioRes = await fetch(`/api/media/dub/audio?id=${id}&lang=${langCode}`);
           
           if (audioRes.ok) {
             const blob = await audioRes.blob();
@@ -128,7 +128,7 @@ export default function AutoDub() {
     setDubbingId(null);
     
     try {
-      const res = await fetch('/api/dub/translate', {
+      const res = await fetch('/api/media/dub/translate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ videoUrl: url, targetLanguage: language })

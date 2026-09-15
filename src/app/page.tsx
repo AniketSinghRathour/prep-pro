@@ -8,7 +8,7 @@ import { PracticeQuestions } from '@/features/practice';
 import { AITutor } from '@/features/tutor';
 import { VideoProcessor, AutoDub } from '@/features/media-tools';
 import { Settings } from '@/features/settings';
-import { ErrorBoundary } from '@/core/components';
+import { ErrorBoundary } from '@/core/providers';
 import { LandingPage } from '@/features/landing';
 import { Timer } from 'lucide-react';
 

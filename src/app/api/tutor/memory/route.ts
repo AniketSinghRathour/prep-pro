@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { openrouterJSON } from '@/lib/openrouter';
+import { openrouterJSON } from '@/core/ai/openrouter';
 
 const SYSTEM = `You are an AI that extracts key facts about a student from their tutoring conversation.
 Extract only important, reusable facts like:

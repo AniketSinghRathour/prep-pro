@@ -1,6 +1,6 @@
 'use client';
 import { useState, useEffect, useRef } from 'react';
-import { recordSession } from '@/lib/store';
+import { recordSession } from '@/core/services/store';
 import { Play, Pause, Square, Timer, Coffee } from 'lucide-react';
 
 interface TimerProps { subject?: string; }
