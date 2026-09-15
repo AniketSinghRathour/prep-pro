@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { openrouterJSON } from '../../../lib/openrouter';
+import { openrouterJSON } from '@/lib/openrouter';
 
 const SYSTEM = `You are a study performance analyst. Analyse the student's learning data and return actionable insights.
 Return ONLY valid JSON, no markdown.`;

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getDbSessions, createDbSession } from '../../../lib/db';
+import { getDbSessions, createDbSession } from '@/lib/db';
 
 export async function GET() {
   try {

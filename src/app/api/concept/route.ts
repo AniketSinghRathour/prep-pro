@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { openrouterJSON } from '../../../lib/openrouter';
+import { openrouterJSON } from '@/lib/openrouter';
 
 const SYSTEM = `You are an expert teacher. Generate study card content for a concept.
 Return ONLY valid JSON, no markdown.`;

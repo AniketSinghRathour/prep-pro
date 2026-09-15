@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { openrouterJSONWithRetry } from '../../../lib/openrouter';
+import { openrouterJSONWithRetry } from '@/lib/openrouter';
 
 const SYSTEM = `You are an expert question paper setter for JEE, NEET, CBSE and UPSC exams.
 Generate questions that exactly match PYQ (Previous Year Question) style and difficulty.

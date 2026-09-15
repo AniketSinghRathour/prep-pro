@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { HumanMessage, AIMessage, BaseMessage } from '@langchain/core/messages';
-import { tutorAgentGraph } from '../../../lib/agent/tutorGraph';
-import { openrouter } from '../../../lib/openrouter';
+import { tutorAgentGraph } from '@/features/tutor/agent/tutorGraph';
+import { openrouter } from '@/lib/openrouter';
 
 export async function POST(req: NextRequest) {
   try {

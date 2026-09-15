@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { openrouterJSON } from '../../../lib/openrouter';
+import { openrouterJSON } from '@/lib/openrouter';
 
 const SYSTEM = `You are an expert study planner for Indian competitive exam students.
 You create realistic, adaptive study schedules optimised around forgetting curves and spaced repetition principles.

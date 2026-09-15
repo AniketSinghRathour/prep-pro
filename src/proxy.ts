@@ -1,19 +1,8 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest, NextFetchEvent } from 'next/server';
-import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server';
+import { clerkMiddleware } from '@clerk/nextjs/server';
 
-const isPublicRoute = createRouteMatcher([
-  '/',
-  '/sign-in(.*)',
-  '/sign-up(.*)',
-  '/api(.*)',
-]);
-
-const clerkHandler = clerkMiddleware(async (auth, request) => {
-  if (!isPublicRoute(request)) {
-    await auth.protect();
-  }
-});
+const clerkHandler = clerkMiddleware();
 
 export default function middleware(request: NextRequest, event: NextFetchEvent) {
   const pubKey = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;

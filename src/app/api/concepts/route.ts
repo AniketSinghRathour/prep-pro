@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getDbConcepts, createDbConcept, updateDbConceptReview, deleteDbConcept } from '../../../lib/db';
+import { getDbConcepts, createDbConcept, updateDbConceptReview, deleteDbConcept } from '@/lib/db';
 
 export async function GET() {
   try {

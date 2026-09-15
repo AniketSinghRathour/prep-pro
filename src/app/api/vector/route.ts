@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { searchVectorKnowledge, saveVectorEmbedding } from '../../../lib/vector';
+import { searchVectorKnowledge, saveVectorEmbedding } from '@/lib/vector';
 
 export async function POST(req: NextRequest) {
   try {

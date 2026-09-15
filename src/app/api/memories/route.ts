@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getDbMemories, addDbMemories, deleteDbMemory, clearAllDbMemories } from '../../../lib/db';
+import { getDbMemories, addDbMemories, deleteDbMemory, clearAllDbMemories } from '@/lib/db';
 
 export async function GET() {
   try {

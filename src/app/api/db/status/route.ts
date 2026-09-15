@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { isDatabaseAvailable, prisma } from '../../../../lib/prisma';
+import { isDatabaseAvailable, prisma } from '@/lib/prisma';
 
 export async function GET() {
   try {

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { openrouterJSON } from '../../../lib/openrouter';
+import { openrouterJSON } from '@/lib/openrouter';
 
 const SYSTEM = `You are an expert educational content processor that creates structured study notes.
 Extract and organise all educational content from the given video information.
