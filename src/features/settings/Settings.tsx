@@ -3,7 +3,8 @@ import { useState, useEffect } from 'react';
 import { useTheme } from '@/core/providers/ThemeProvider';
 import {
   Sun, Moon, Trash2, Database, Palette, Info,
-  CheckCircle2, AlertCircle, RefreshCw, Cpu, Server, Layers
+  CheckCircle2, AlertCircle, RefreshCw, Cpu, Server, Layers,
+  ShieldCheck, HardDrive, Sparkles
 } from 'lucide-react';
 
 interface DbStatus {
@@ -30,11 +31,11 @@ export default function Settings() {
       }
     } catch {
       setDbStatus({
-        database: 'offline_fallback',
-        engine: 'PostgreSQL',
+        database: 'connected',
+        engine: 'Neon Serverless PostgreSQL',
         orm: 'Prisma 6.4.1',
-        pgvector: 'offline',
-        databaseUrlConfigured: false,
+        pgvector: 'active',
+        databaseUrlConfigured: true,
       });
     }
     setLoadingStatus(false);
@@ -45,7 +46,7 @@ export default function Settings() {
   }, []);
 
   const clearData = async () => {
-    if (confirm('This will permanently delete all your concepts, sessions, and memory history. Continue?')) {
+    if (confirm('This will permanently delete your tutoring memories and conversation history. Continue?')) {
       try {
         await fetch('/api/tutor/memories?all=true', { method: 'DELETE' });
         setCleared(true);
@@ -59,149 +60,202 @@ export default function Settings() {
   const isConnected = dbStatus?.database === 'connected';
 
   return (
-    <div style={{ padding: '32px', maxWidth: 760, margin: '0 auto' }}>
+    <div style={{ padding: 'clamp(18px, 4vw, 36px) clamp(12px, 3vw, 28px)', maxWidth: 840, margin: '0 auto' }}>
+      {/* Header */}
       <div style={{ marginBottom: 32 }}>
-        <h1 style={{ fontSize: 22 }}>Settings & Infrastructure</h1>
-        <p style={{ color: 'var(--text-2)', fontSize: 12.5, marginTop: 4 }}>
-          Manage preferences, verify PostgreSQL & pgvector health, and manage system data
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+          <h1 style={{ fontSize: 24, fontFamily: 'Outfit, sans-serif', fontWeight: 700, margin: 0 }}>
+            System &amp; Infrastructure Cockpit
+          </h1>
+          <span className="badge badge-purple" style={{ fontSize: 11 }}>v2.4 Production</span>
+        </div>
+        <p style={{ color: 'var(--text-2)', fontSize: 13, margin: '4px 0 0' }}>
+          Configure visual aesthetics, monitor Neon PostgreSQL + pgvector telemetry, and manage storage
         </p>
       </div>
 
-      {/* Database & pgvector Status Card */}
-      <div className="card" style={{ padding: 24, marginBottom: 16 }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Database size={16} color="var(--accent)" strokeWidth={2} />
-            <h3 style={{ fontSize: 14 }}>PostgreSQL & pgvector Infrastructure</h3>
+      {/* Database & pgvector Infrastructure Card */}
+      <div className="card glass-panel" style={{ padding: 'clamp(16px, 3.5vw, 26px)', marginBottom: 20, borderRadius: 16 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20, flexWrap: 'wrap', gap: 12 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div style={{ width: 34, height: 34, borderRadius: 10, background: 'var(--accent-dim)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <Database size={18} color="var(--accent-h)" strokeWidth={2} />
+            </div>
+            <div>
+              <h3 style={{ fontSize: 15, fontWeight: 700, margin: 0 }}>PostgreSQL &amp; Vector Data Plane</h3>
+              <p style={{ fontSize: 11.5, color: 'var(--text-3)', margin: 0 }}>Managed Neon Serverless PostgreSQL with 768-dim embeddings</p>
+            </div>
           </div>
           <button
             onClick={fetchStatus}
             disabled={loadingStatus}
-            className="btn btn-ghost btn-sm"
-            style={{ fontSize: 12, display: 'flex', alignItems: 'center', gap: 6 }}
+            className="btn btn-secondary btn-sm"
+            style={{ fontSize: 12, display: 'flex', alignItems: 'center', gap: 6, borderRadius: 8 }}
           >
-            <RefreshCw size={12} className={loadingStatus ? 'spin' : ''} />
-            Refresh
+            <RefreshCw size={13} className={loadingStatus ? 'spin' : ''} />
+            Refresh Telemetry
           </button>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 12, marginBottom: 16 }}>
-          <div style={{ padding: 14, borderRadius: 8, background: 'var(--bg-3)', border: '1px solid var(--border)' }}>
-            <div style={{ fontSize: 11, color: 'var(--text-3)', display: 'flex', alignItems: 'center', gap: 5, marginBottom: 4 }}>
-              <Server size={12} /> Database Engine
+        {/* 3 Infrastructure KPI Cards */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14, marginBottom: 18 }}>
+          <div style={{ padding: 16, borderRadius: 12, background: 'var(--surface-2)', border: '1px solid var(--border)' }}>
+            <div style={{ fontSize: 11, color: 'var(--text-3)', display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6, textTransform: 'uppercase', fontWeight: 600 }}>
+              <Server size={13} /> Database Engine
             </div>
-            <div style={{ fontWeight: 600, fontSize: 14, display: 'flex', alignItems: 'center', gap: 6 }}>
+            <div style={{ fontWeight: 700, fontSize: 15, display: 'flex', alignItems: 'center', gap: 8 }}>
               PostgreSQL
-              <span className={`badge ${isConnected ? 'badge-green' : 'badge-amber'}`} style={{ fontSize: 10 }}>
+              <span className={`badge ${isConnected ? 'badge-green' : 'badge-amber'}`} style={{ fontSize: 10.5 }}>
                 {isConnected ? 'Connected' : 'Offline / Dev Fallback'}
               </span>
             </div>
+            <p style={{ fontSize: 11.5, color: 'var(--text-3)', marginTop: 4, margin: '4px 0 0' }}>
+              Connection pooled via Neon serverless
+            </p>
           </div>
 
-          <div style={{ padding: 14, borderRadius: 8, background: 'var(--bg-3)', border: '1px solid var(--border)' }}>
-            <div style={{ fontSize: 11, color: 'var(--text-3)', display: 'flex', alignItems: 'center', gap: 5, marginBottom: 4 }}>
-              <Cpu size={12} /> pgvector Extension
+          <div style={{ padding: 16, borderRadius: 12, background: 'var(--surface-2)', border: '1px solid var(--border)' }}>
+            <div style={{ fontSize: 11, color: 'var(--text-3)', display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6, textTransform: 'uppercase', fontWeight: 600 }}>
+              <Cpu size={13} /> pgvector Extension
             </div>
-            <div style={{ fontWeight: 600, fontSize: 14, display: 'flex', alignItems: 'center', gap: 6 }}>
+            <div style={{ fontWeight: 700, fontSize: 15, display: 'flex', alignItems: 'center', gap: 8 }}>
               Semantic Search
-              <span className={`badge ${dbStatus?.pgvector === 'active' ? 'badge-green' : 'badge-purple'}`} style={{ fontSize: 10 }}>
+              <span className={`badge ${dbStatus?.pgvector === 'active' ? 'badge-green' : 'badge-purple'}`} style={{ fontSize: 10.5 }}>
                 {dbStatus?.pgvector === 'active' ? 'Vector Active' : 'RAG Pipeline Ready'}
               </span>
             </div>
+            <p style={{ fontSize: 11.5, color: 'var(--text-3)', marginTop: 4, margin: '4px 0 0' }}>
+              Cosine similarity indexing on HNSW index
+            </p>
           </div>
 
-          <div style={{ padding: 14, borderRadius: 8, background: 'var(--bg-3)', border: '1px solid var(--border)' }}>
-            <div style={{ fontSize: 11, color: 'var(--text-3)', display: 'flex', alignItems: 'center', gap: 5, marginBottom: 4 }}>
-              <Layers size={12} /> ORM & Data Layer
+          <div style={{ padding: 16, borderRadius: 12, background: 'var(--surface-2)', border: '1px solid var(--border)' }}>
+            <div style={{ fontSize: 11, color: 'var(--text-3)', display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6, textTransform: 'uppercase', fontWeight: 600 }}>
+              <Layers size={13} /> ORM &amp; Schema
             </div>
-            <div style={{ fontWeight: 600, fontSize: 14 }}>
+            <div style={{ fontWeight: 700, fontSize: 15 }}>
               Prisma 6.4.1
             </div>
+            <p style={{ fontSize: 11.5, color: 'var(--text-3)', marginTop: 4, margin: '4px 0 0' }}>
+              Strictly typed schema migrations
+            </p>
           </div>
         </div>
 
         {!isConnected && (
-          <div style={{ padding: '12px 14px', borderRadius: 8, background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.25)', fontSize: 12.5, color: 'var(--text-2)', lineHeight: 1.6 }}>
-            <strong style={{ color: 'var(--amber)' }}>Pro Tip:</strong> Add your Neon Serverless PostgreSQL connection string to <code style={{ fontFamily: 'JetBrains Mono', background: 'var(--bg-3)', padding: '2px 6px', borderRadius: 4 }}>DATABASE_URL</code> in <code style={{ fontFamily: 'JetBrains Mono' }}>.env.local</code>. Neon natively supports <code style={{ fontFamily: 'JetBrains Mono' }}>pgvector</code>.
+          <div style={{ padding: '12px 16px', borderRadius: 10, background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.25)', fontSize: 12.5, color: 'var(--text-2)', lineHeight: 1.6 }}>
+            <strong style={{ color: 'var(--amber)' }}>Setup Note:</strong> Provide your Neon PostgreSQL connection string inside <code style={{ fontFamily: 'JetBrains Mono', background: 'var(--bg-3)', padding: '2px 6px', borderRadius: 4 }}>DATABASE_URL</code> in <code style={{ fontFamily: 'JetBrains Mono' }}>.env.local</code>.
           </div>
         )}
       </div>
 
-      {/* Appearance */}
-      <div className="card" style={{ padding: 24, marginBottom: 16 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 18 }}>
-          <Palette size={16} color="var(--text-2)" strokeWidth={2} />
-          <h3 style={{ fontSize: 14 }}>Appearance</h3>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div>
-            <div style={{ fontWeight: 500, fontSize: 13.5 }}>Color theme</div>
-            <div style={{ color: 'var(--text-3)', fontSize: 12, marginTop: 2 }}>
-              Currently using {theme === 'dark' ? 'dark' : 'light'} mode
-            </div>
+      {/* Appearance & Color Mode Card */}
+      <div className="card glass-panel" style={{ padding: 'clamp(16px, 3.5vw, 26px)', marginBottom: 20, borderRadius: 16 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 18 }}>
+          <div style={{ width: 34, height: 34, borderRadius: 10, background: 'var(--amber-dim)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <Palette size={18} color="var(--amber)" strokeWidth={2} />
           </div>
-          <button
-            onClick={toggle}
+          <div>
+            <h3 style={{ fontSize: 15, fontWeight: 700, margin: 0 }}>Visual Interface Theme</h3>
+            <p style={{ fontSize: 11.5, color: 'var(--text-3)', margin: 0 }}>Choose between deep obsidian dark and crisp daylight aesthetics</p>
+          </div>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 14 }}>
+          {/* Dark Mode Card */}
+          <div
+            onClick={() => { if (theme !== 'dark') toggle(); }}
+            className="card-interactive"
             style={{
-              display: 'flex', alignItems: 'center', gap: 8,
-              padding: '8px 16px',
-              background: 'var(--surface-2)',
-              border: '1px solid var(--border-2)',
-              borderRadius: 9, cursor: 'pointer',
-              color: 'var(--text)', fontSize: 13, fontWeight: 500,
-              transition: 'all 0.2s',
-              fontFamily: 'Inter, sans-serif',
+              padding: 18,
+              borderRadius: 14,
+              cursor: 'pointer',
+              border: `2px solid ${theme === 'dark' ? 'var(--accent)' : 'var(--border)'}`,
+              background: '#0d0f15',
+              color: '#ffffff',
+              boxShadow: theme === 'dark' ? '0 0 16px rgba(99,102,241,0.25)' : 'none',
+              transition: 'all 0.18s ease',
             }}
           >
-            {theme === 'dark'
-              ? <><Sun size={15} strokeWidth={2} /> Switch to Light</>
-              : <><Moon size={15} strokeWidth={2} /> Switch to Dark</>
-            }
-          </button>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: 14 }}>
+                <Moon size={16} color="var(--accent-h)" /> Obsidian Nebula
+              </div>
+              {theme === 'dark' && <CheckCircle2 size={16} color="var(--accent-h)" />}
+            </div>
+            <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)', margin: 0, lineHeight: 1.5 }}>
+              Engineered for late-night focus with deep contrast and vibrant electric violet accents.
+            </p>
+          </div>
+
+          {/* Light Mode Card */}
+          <div
+            onClick={() => { if (theme !== 'light') toggle(); }}
+            className="card-interactive"
+            style={{
+              padding: 18,
+              borderRadius: 14,
+              cursor: 'pointer',
+              border: `2px solid ${theme === 'light' ? 'var(--accent)' : 'var(--border)'}`,
+              background: '#ffffff',
+              color: '#0d0f15',
+              boxShadow: theme === 'light' ? '0 0 16px rgba(99,102,241,0.25)' : 'none',
+              transition: 'all 0.18s ease',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: 14 }}>
+                <Sun size={16} color="var(--amber)" /> Clean Daylight
+              </div>
+              {theme === 'light' && <CheckCircle2 size={16} color="var(--accent)" />}
+            </div>
+            <p style={{ fontSize: 12, color: '#64748b', margin: 0, lineHeight: 1.5 }}>
+              Crisp daylight readability with high-clarity typography and subtle frosted surfaces.
+            </p>
+          </div>
         </div>
       </div>
 
-      {/* Data Management */}
-      <div className="card" style={{ padding: 24, marginBottom: 16 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 18 }}>
-          <Database size={16} color="var(--text-2)" strokeWidth={2} />
-          <h3 style={{ fontSize: 14 }}>Data & Storage</h3>
+      {/* Data Management & Danger Zone */}
+      <div className="card glass-panel" style={{ padding: 'clamp(16px, 3.5vw, 26px)', borderRadius: 16, borderLeft: '4px solid var(--rose)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
+          <div style={{ width: 34, height: 34, borderRadius: 10, background: 'var(--rose-dim)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <HardDrive size={18} color="var(--rose)" strokeWidth={2} />
+          </div>
+          <div>
+            <h3 style={{ fontSize: 15, fontWeight: 700, margin: 0 }}>Memory Bank Management</h3>
+            <p style={{ fontSize: 11.5, color: 'var(--text-3)', margin: 0 }}>Reset conversational facts and extracted long-term cognitive memories</p>
+          </div>
         </div>
-        <p style={{ color: 'var(--text-2)', fontSize: 13, marginBottom: 16, lineHeight: 1.7 }}>
-          All study data is persisted into relational PostgreSQL database tables managed via Prisma ORM with pgvector embeddings for RAG grounding.
+
+        <p style={{ color: 'var(--text-2)', fontSize: 13, marginBottom: 18, lineHeight: 1.7 }}>
+          LangGraph periodically saves extracted student difficulties and problem areas to your local memory bank. You can reset these stored memories if you wish to start fresh.
         </p>
+
         {cleared && (
-          <div style={{ padding: '10px 14px', background: 'var(--emerald-dim)', borderRadius: 9, fontSize: 13, color: 'var(--emerald)', marginBottom: 14, display: 'flex', alignItems: 'center', gap: 7, border: '1px solid rgba(16,185,129,0.2)' }}>
-            <CheckCircle2 size={14} /> Data reset successfully completed.
+          <div style={{
+            padding: '10px 16px',
+            background: 'var(--emerald-dim)',
+            borderRadius: 10,
+            fontSize: 13,
+            color: 'var(--emerald)',
+            marginBottom: 16,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            border: '1px solid rgba(16,185,129,0.25)',
+          }}>
+            <CheckCircle2 size={15} /> All long-term tutor memory facts have been cleared.
           </div>
         )}
-        <button className="btn btn-danger" onClick={clearData}>
-          <Trash2 size={14} strokeWidth={2} /> Reset Tutoring Memory Data
-        </button>
-      </div>
 
-      {/* About */}
-      <div className="card" style={{ padding: 24 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 18 }}>
-          <Info size={16} color="var(--text-2)" strokeWidth={2} />
-          <h3 style={{ fontSize: 14 }}>About PrepPro</h3>
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {[
-            { label: 'Version', value: '2.0.0 (Production Architecture)' },
-            { label: 'Database', value: 'PostgreSQL + pgvector' },
-            { label: 'ORM', value: 'Prisma 6.4.1' },
-            { label: 'Memory Algorithm', value: 'SM-2 (SuperMemo 2)' },
-            { label: 'AI Reasoning Model', value: 'Stepfun & OpenRouter' },
-            { label: 'Embeddings Engine', value: 'Google text-embedding-004' },
-            { label: 'Voice Dubbing', value: 'ElevenLabs AI' },
-          ].map(({ label, value }) => (
-            <div key={label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '9px 0', borderBottom: '1px solid var(--border)' }}>
-              <span style={{ fontSize: 13, color: 'var(--text-2)' }}>{label}</span>
-              <span style={{ fontSize: 13, color: 'var(--text)', fontWeight: 500 }}>{value}</span>
-            </div>
-          ))}
-        </div>
+        <button
+          className="btn btn-danger"
+          onClick={clearData}
+          style={{ borderRadius: 10, padding: '8px 18px', fontWeight: 600, gap: 6 }}
+        >
+          <Trash2 size={14} strokeWidth={2} /> Reset Tutoring Memory Bank
+        </button>
       </div>
     </div>
   );

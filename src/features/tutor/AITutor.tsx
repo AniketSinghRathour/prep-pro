@@ -9,7 +9,8 @@ import {
 import { fetchMemories, deleteMemory, MemoryItem } from '@/core/services/memory';
 import {
   MessageSquare, Plus, Trash2, Brain, Paperclip, Mic, MicOff,
-  Volume2, VolumeX, Send, PanelLeftClose, PanelLeftOpen, Pencil, Check, X, Loader2
+  Volume2, VolumeX, Send, PanelLeftClose, PanelLeftOpen, Pencil, Check, X,
+  Loader2, Sparkles, Database, Bot, User as UserIcon, Copy, ArrowUpRight
 } from 'lucide-react';
 
 interface DisplayMessage { role: 'user' | 'assistant'; content: string; timestamp: Date; }
@@ -17,16 +18,16 @@ interface DisplayMessage { role: 'user' | 'assistant'; content: string; timestam
 function formatResponse(text: string) {
   return text
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*\*(.*?)\*\*/g, '<strong style="color: var(--text); font-weight: 600;">$1</strong>')
     .replace(/\*(.*?)\*/g, '<em>$1</em>')
-    .replace(/`([^`]+)`/g, '<code>$1</code>')
-    .replace(/^### (.+)$/gm, '<h3>$1</h3>')
-    .replace(/^## (.+)$/gm, '<h3>$1</h3>')
-    .replace(/^# (.+)$/gm, '<h3>$1</h3>')
-    .replace(/^\d+\. (.+)$/gm, '<li>$1</li>')
-    .replace(/^[-•] (.+)$/gm, '<li>$1</li>')
-    .replace(/(<li>.*<\/li>\n?)+/g, m => `<ul>${m}</ul>`)
-    .replace(/\n\n/g, '</p><p>')
+    .replace(/`([^`]+)`/g, '<code style="background: var(--surface-2); padding: 2px 6px; border-radius: 5px; font-family: JetBrains Mono, monospace; font-size: 0.9em; border: 1px solid var(--border); color: var(--accent-h);">$1</code>')
+    .replace(/^### (.+)$/gm, '<h3 style="font-size: 1.15rem; font-weight: 700; margin: 16px 0 8px; color: var(--text);">$1</h3>')
+    .replace(/^## (.+)$/gm, '<h2 style="font-size: 1.25rem; font-weight: 700; margin: 20px 0 10px; color: var(--text);">$1</h2>')
+    .replace(/^# (.+)$/gm, '<h1 style="font-size: 1.4rem; font-weight: 800; margin: 24px 0 12px; color: var(--text);">$1</h1>')
+    .replace(/^\d+\. (.+)$/gm, '<li style="margin-bottom: 4px;">$1</li>')
+    .replace(/^[-•] (.+)$/gm, '<li style="margin-bottom: 4px;">$1</li>')
+    .replace(/(<li.*<\/li>\n?)+/g, m => `<ul style="padding-left: 20px; margin: 10px 0;">${m}</ul>`)
+    .replace(/\n\n/g, '</p><p style="margin-top: 10px;">')
     .replace(/\n/g, '<br/>');
 }
 
@@ -67,13 +68,13 @@ function extractInlineSegments(text: string, segments: ContentSegment[]) {
 const ImageBlock = memo(function ImageBlock({ src, alt }: { src: string; alt: string }) {
   const [status, setStatus] = useState<'loading' | 'loaded' | 'error'>('loading');
   return (
-    <div style={{ margin: '12px 0', borderRadius: 10, overflow: 'hidden', border: '1px solid var(--border)', background: 'var(--surface)' }}>
+    <div style={{ margin: '14px 0', borderRadius: 12, overflow: 'hidden', border: '1px solid var(--border)', background: 'var(--surface-2)', boxShadow: '0 4px 16px rgba(0,0,0,0.1)' }}>
       <div style={{ position: 'relative', width: '100%', minHeight: status === 'loaded' ? 'auto' : 160, background: 'var(--bg-3)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         {status === 'loading' && <div style={{ width: 24, height: 24, border: '2px solid var(--border)', borderTopColor: 'var(--accent)', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />}
-        {status === 'error' && <p style={{ fontSize: 12, color: 'var(--text-3)', padding: 16, textAlign: 'center' }}>{alt || 'Image unavailable'}</p>}
+        {status === 'error' && <p style={{ fontSize: 12, color: 'var(--text-3)', padding: 16, textAlign: 'center' }}>{alt || 'Diagram/Image unavailable'}</p>}
         {status !== 'error' && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={src} alt={alt} style={{ width: '100%', height: 'auto', display: status === 'loaded' ? 'block' : 'none', maxHeight: 360, objectFit: 'contain' }}
+          <img src={src} alt={alt} style={{ width: '100%', height: 'auto', display: status === 'loaded' ? 'block' : 'none', maxHeight: 380, objectFit: 'contain' }}
             loading="lazy" onLoad={() => setStatus('loaded')} onError={() => setStatus('error')} />
         )}
       </div>
@@ -81,25 +82,43 @@ const ImageBlock = memo(function ImageBlock({ src, alt }: { src: string; alt: st
   );
 });
 
+function CodeBlockRenderer({ code, language }: { code: string; language?: string }) {
+  const [copied, setCopied] = useState(false);
+  const handleCopy = () => {
+    navigator.clipboard.writeText(code);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
 
+  return (
+    <div style={{ margin: '14px 0', borderRadius: 10, overflow: 'hidden', border: '1px solid var(--border)', background: 'var(--bg-3)' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 14px', background: 'var(--surface-2)', borderBottom: '1px solid var(--border)' }}>
+        <span style={{ fontSize: 11, color: 'var(--accent-h)', fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
+          {language || 'code'}
+        </span>
+        <button onClick={handleCopy} style={{ display: 'flex', alignItems: 'center', gap: 4, background: 'transparent', border: 'none', color: 'var(--text-3)', fontSize: 11, cursor: 'pointer', padding: '2px 6px', borderRadius: 4 }}>
+          {copied ? <><Check size={12} color="var(--emerald)" /> Copied</> : <><Copy size={12} /> Copy</>}
+        </button>
+      </div>
+      <pre style={{ padding: '14px 16px', margin: 0, overflowX: 'auto', fontSize: 12.5, lineHeight: 1.65 }}>
+        <code style={{ fontFamily: 'JetBrains Mono, monospace', color: 'var(--text)' }}>{code}</code>
+      </pre>
+    </div>
+  );
+}
 
 function MessageContent({ content, isUser }: { content: string; isUser: boolean }) {
-  if (isUser) return <div className="prose-ai" style={{ color: 'white', fontSize: 13.5 }} dangerouslySetInnerHTML={{ __html: `<p>${formatResponse(content)}</p>` }} />;
+  if (isUser) {
+    return <div className="prose-ai" style={{ color: '#ffffff', fontSize: 14, lineHeight: 1.6, fontWeight: 400 }} dangerouslySetInnerHTML={{ __html: `<p>${formatResponse(content)}</p>` }} />;
+  }
   const segments = parseMessageContent(content);
   return (
-    <div className="prose-ai">
+    <div className="prose-ai" style={{ fontSize: 14, lineHeight: 1.7, color: 'var(--text)' }}>
       {segments.map((seg, i) => {
-        if (seg.type === 'code') return (
-          <div key={i} style={{ margin: '10px 0', borderRadius: 8, overflow: 'hidden', border: '1px solid var(--border)' }}>
-            {seg.language && <div style={{ padding: '4px 12px', background: 'var(--surface-2)', fontSize: 10.5, color: 'var(--text-3)', fontWeight: 600, letterSpacing: '0.05em', textTransform: 'uppercase', borderBottom: '1px solid var(--border)' }}>{seg.language}</div>}
-            <pre style={{ padding: '12px 14px', background: 'var(--bg-3)', margin: 0, overflowX: 'auto', fontSize: 12.5, lineHeight: 1.6 }}>
-              <code style={{ fontFamily: 'JetBrains Mono, monospace', color: 'var(--text)' }}>{seg.content}</code>
-            </pre>
-          </div>
-        );
+        if (seg.type === 'code') return <CodeBlockRenderer key={i} code={seg.content} language={seg.language} />;
         if (seg.type === 'image-url') return <ImageBlock key={i} src={seg.url!} alt={seg.content} />;
         if (seg.type === 'math-block') return (
-          <div key={i} style={{ margin: '10px 0', padding: '14px 18px', background: 'var(--bg-3)', borderRadius: 8, border: '1px solid var(--border)', fontFamily: 'JetBrains Mono, serif', fontSize: 15, textAlign: 'center', overflowX: 'auto', letterSpacing: '0.5px' }}>
+          <div key={i} style={{ margin: '12px 0', padding: '14px 20px', background: 'var(--surface-2)', borderRadius: 10, border: '1px solid var(--border)', fontFamily: 'JetBrains Mono, serif', fontSize: 15, textAlign: 'center', overflowX: 'auto', letterSpacing: '0.5px', color: 'var(--text)' }}>
             {seg.content}
           </div>
         );
@@ -110,12 +129,12 @@ function MessageContent({ content, isUser }: { content: string; isUser: boolean 
 }
 
 const QUICK_PROMPTS = [
-  "Explain Newton's Laws with real-world examples",
-  "How does photosynthesis work?",
-  "Difference between mitosis and meiosis",
-  "Solve: ∫x² dx step by step",
-  "What is Ohm's Law? Explain with a circuit example",
-  "Explain the Krebs cycle in simple terms",
+  { icon: '⚡', title: "Newton's Laws", text: "Explain Newton's Laws with real-world JEE examples" },
+  { icon: '🌿', title: "Photosynthesis", text: "How does photosynthesis and the Calvin Cycle work?" },
+  { icon: '🧬', title: "Mitosis vs Meiosis", text: "Detailed tabular difference between mitosis and meiosis" },
+  { icon: '📐', title: "Definite Integral", text: "Solve: ∫ (sin x / (sin x + cos x)) dx from 0 to π/2 step by step" },
+  { icon: '💡', title: "Ohm's & Kirchhoff's Law", text: "Explain Kirchhoff's current and voltage laws with circuit diagrams" },
+  { icon: '🔄', title: "Krebs Cycle", text: "Breakdown of the Citric Acid / Krebs Cycle in simple mnemonic terms" },
 ];
 
 export default function AITutor() {
@@ -339,224 +358,525 @@ export default function AITutor() {
   };
 
   const activeConvo = conversations.find(c => c.id === activeConvoId);
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const checkMobile = () => {
+        const mobile = window.innerWidth <= 768;
+        setIsMobile(mobile);
+        if (mobile) setSidebarOpen(false);
+      };
+      checkMobile();
+      window.addEventListener('resize', checkMobile);
+      return () => window.removeEventListener('resize', checkMobile);
+    }
+  }, []);
 
   return (
-    <div style={{ display: 'flex', height: '100vh' }}>
-      {/* Conversation sidebar */}
-      <div style={{ width: sidebarOpen ? 256 : 0, minHeight: '100%', background: 'var(--bg-2)', borderRight: sidebarOpen ? '1px solid var(--border)' : 'none', display: 'flex', flexDirection: 'column', transition: 'width 0.25s cubic-bezier(0.16,1,0.3,1)', overflow: 'hidden', flexShrink: 0 }}>
-        <div style={{ padding: '10px 10px', borderBottom: '1px solid var(--border)', display: 'flex', gap: 6, flexShrink: 0 }}>
-          <button className="btn btn-primary" style={{ flex: 1, justifyContent: 'center', fontSize: 12.5, padding: '7px 10px' }} onClick={handleNewChat}>
-            <Plus size={13} /> New Chat
+    <div style={{ display: 'flex', height: '100%', background: 'var(--bg)', overflow: 'hidden', position: 'relative' }}>
+      {/* Mobile Backdrop for Conversation Sidebar */}
+      {isMobile && sidebarOpen && (
+        <div
+          onClick={() => setSidebarOpen(false)}
+          style={{
+            position: 'absolute',
+            inset: 0,
+            background: 'rgba(0,0,0,0.6)',
+            backdropFilter: 'blur(6px)',
+            WebkitBackdropFilter: 'blur(6px)',
+            zIndex: 45,
+          }}
+        />
+      )}
+
+      {/* Conversation Sidebar */}
+      <div style={{
+        position: isMobile ? 'absolute' : 'relative',
+        top: 0,
+        left: 0,
+        bottom: isMobile ? 0 : undefined,
+        width: sidebarOpen ? (isMobile ? 280 : 270) : 0,
+        height: '100%',
+        background: 'var(--surface)',
+        backdropFilter: 'blur(20px)',
+        WebkitBackdropFilter: 'blur(20px)',
+        borderRight: sidebarOpen ? '1px solid var(--border)' : 'none',
+        display: 'flex',
+        flexDirection: 'column',
+        transition: 'width 0.28s cubic-bezier(0.16,1,0.3,1)',
+        overflow: 'hidden',
+        flexShrink: 0,
+        zIndex: isMobile ? 50 : 10,
+        boxShadow: (isMobile && sidebarOpen) ? '0 16px 40px rgba(0,0,0,0.5)' : 'none',
+      }}>
+        {/* Top Controls */}
+        <div style={{ padding: '14px 12px', borderBottom: '1px solid var(--border)', display: 'flex', gap: 8, flexShrink: 0, alignItems: 'center' }}>
+          <button className="btn btn-primary" style={{ flex: 1, justifyContent: 'center', fontSize: 13, padding: '8px 12px', borderRadius: 9, boxShadow: '0 4px 12px rgba(99,102,241,0.25)' }} onClick={handleNewChat}>
+            <Plus size={14} /> New Chat
           </button>
-          <button className="btn btn-ghost btn-sm" onClick={() => setShowMemory(!showMemory)} title="Long-term memory" style={{ padding: '7px 9px' }}>
-            <Brain size={14} strokeWidth={2} />
+          <button
+            className={`btn ${showMemory ? 'btn-primary' : 'btn-ghost'}`}
+            onClick={() => setShowMemory(!showMemory)}
+            title="LangGraph Long-Term Memory Bank"
+            style={{ padding: '8px 10px', borderRadius: 9 }}
+          >
+            <Brain size={15} strokeWidth={2} />
           </button>
         </div>
 
+        {/* Memory Drawer */}
         {showMemory && (
-          <div style={{ padding: '10px 10px', borderBottom: '1px solid var(--border)', maxHeight: 180, overflowY: 'auto', background: 'var(--bg-3)' }}>
-            <div className="section-label" style={{ marginBottom: 8 }}>Memory ({memories.length})</div>
-            {memories.length === 0
-              ? <p style={{ fontSize: 12, color: 'var(--text-3)', fontStyle: 'italic' }}>No memories yet. Chat more and key facts will be remembered.</p>
-              : memories.slice(0, 15).map(m => (
-                <div key={m.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 6, padding: '4px 0', borderBottom: '1px solid var(--border)' }}>
-                  <span style={{ fontSize: 11.5, color: 'var(--text-2)', lineHeight: 1.4 }}>{m.fact}</span>
-                  <button onClick={async () => { await deleteMemory(m.id); setMemoriesState(prev => prev.filter(x => x.id !== m.id)); }}
-                    style={{ background: 'none', border: 'none', color: 'var(--text-3)', cursor: 'pointer', flexShrink: 0, padding: 2 }}>
-                    <X size={11} />
-                  </button>
-                </div>
-              ))
-            }
+          <div style={{ padding: '12px 14px', borderBottom: '1px solid var(--border)', maxHeight: 210, overflowY: 'auto', background: 'var(--bg-3)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+              <span className="section-label" style={{ color: 'var(--accent-h)', display: 'flex', alignItems: 'center', gap: 5 }}>
+                <Brain size={12} /> Student Memory ({memories.length})
+              </span>
+            </div>
+            {memories.length === 0 ? (
+              <p style={{ fontSize: 11.5, color: 'var(--text-3)', fontStyle: 'italic', lineHeight: 1.5 }}>
+                No persistent memories yet. Concepts you struggle with will be automatically extracted and remembered.
+              </p>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                {memories.slice(0, 15).map(m => (
+                  <div key={m.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 6, padding: '5px 8px', borderRadius: 6, background: 'var(--surface)', border: '1px solid var(--border)' }}>
+                    <span style={{ fontSize: 11.5, color: 'var(--text-2)', lineHeight: 1.4 }}>{m.fact}</span>
+                    <button onClick={async () => { await deleteMemory(m.id); setMemoriesState(prev => prev.filter(x => x.id !== m.id)); }}
+                      style={{ background: 'none', border: 'none', color: 'var(--text-3)', cursor: 'pointer', flexShrink: 0, padding: 2 }}>
+                      <X size={11} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
-        <div style={{ flex: 1, overflowY: 'auto', padding: 6 }}>
-          {conversations.length === 0 && (
-            <p style={{ fontSize: 12, color: 'var(--text-3)', padding: '12px 8px', textAlign: 'center' }}>No conversations yet</p>
-          )}
-          {conversations.map(c => (
-            <div key={c.id} onClick={() => loadConversation(c.id)}
-              style={{ padding: '9px 10px', borderRadius: 8, cursor: 'pointer', marginBottom: 2, background: c.id === activeConvoId ? 'var(--accent-dim)' : 'transparent', border: c.id === activeConvoId ? '1px solid rgba(109,94,245,0.2)' : '1px solid transparent', transition: 'all 0.15s', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}
-              onMouseEnter={e => { if (c.id !== activeConvoId) (e.currentTarget.style.background = 'var(--surface-2)'); }}
-              onMouseLeave={e => { if (c.id !== activeConvoId) (e.currentTarget.style.background = 'transparent'); }}
-            >
-              <div style={{ overflow: 'hidden', flex: 1 }}>
-                <p style={{ fontSize: 12.5, color: c.id === activeConvoId ? 'var(--accent-h)' : 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginBottom: 2 }}>{c.title}</p>
-                <p style={{ fontSize: 10.5, color: 'var(--text-3)' }}>{c.messages.length} msgs · {new Date(c.updatedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</p>
-              </div>
-              <button onClick={e => handleDeleteConvo(c.id, e)} style={{ background: 'none', border: 'none', color: 'var(--text-3)', cursor: 'pointer', opacity: 0.5, flexShrink: 0, padding: 2 }} onMouseEnter={e => (e.currentTarget.style.opacity = '1')} onMouseLeave={e => (e.currentTarget.style.opacity = '0.5')}>
-                <Trash2 size={12} strokeWidth={2} />
-              </button>
+        {/* Conversations List */}
+        <div style={{ flex: 1, overflowY: 'auto', padding: '10px 8px', display: 'flex', flexDirection: 'column', gap: 4 }}>
+          {conversations.length === 0 ? (
+            <div style={{ textAlign: 'center', padding: '36px 12px' }}>
+              <MessageSquare size={22} color="var(--text-3)" style={{ margin: '0 auto 8px', opacity: 0.6 }} />
+              <p style={{ fontSize: 12, color: 'var(--text-3)' }}>No conversations yet</p>
             </div>
-          ))}
+          ) : (
+            conversations.map(c => {
+              const isActive = c.id === activeConvoId;
+              return (
+                <div
+                  key={c.id}
+                  onClick={() => loadConversation(c.id)}
+                  style={{
+                    padding: '10px 12px',
+                    borderRadius: 10,
+                    cursor: 'pointer',
+                    background: isActive ? 'var(--accent-dim)' : 'transparent',
+                    border: `1px solid ${isActive ? 'rgba(99,102,241,0.3)' : 'transparent'}`,
+                    transition: 'all 0.16s ease',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: 8,
+                  }}
+                  onMouseEnter={e => { if (!isActive) e.currentTarget.style.background = 'var(--surface-2)'; }}
+                  onMouseLeave={e => { if (!isActive) e.currentTarget.style.background = 'transparent'; }}
+                >
+                  <div style={{ overflow: 'hidden', flex: 1 }}>
+                    <p style={{
+                      fontSize: 13,
+                      fontWeight: isActive ? 600 : 500,
+                      color: isActive ? 'var(--accent-h)' : 'var(--text)',
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      marginBottom: 2,
+                    }}>
+                      {c.title}
+                    </p>
+                    <p style={{ fontSize: 10.5, color: 'var(--text-3)' }}>
+                      {c.messages.length} msgs · {new Date(c.updatedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                    </p>
+                  </div>
+                  <button
+                    onClick={e => handleDeleteConvo(c.id, e)}
+                    style={{ background: 'none', border: 'none', color: 'var(--text-3)', cursor: 'pointer', opacity: 0.5, flexShrink: 0, padding: 3, borderRadius: 4 }}
+                    onMouseEnter={e => { (e.currentTarget.style.opacity = '1'); (e.currentTarget.style.color = 'var(--rose)'); }}
+                    onMouseLeave={e => { (e.currentTarget.style.opacity = '0.5'); (e.currentTarget.style.color = 'var(--text-3)'); }}
+                    title="Delete chat"
+                  >
+                    <Trash2 size={13} strokeWidth={1.8} />
+                  </button>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Footer info in sidebar */}
+        <div style={{ padding: '12px 14px', borderTop: '1px solid var(--border)', background: 'var(--surface-2)', display: 'flex', alignItems: 'center', gap: 8, fontSize: 11, color: 'var(--text-3)' }}>
+          <Database size={13} color="var(--emerald)" />
+          <span>pgvector RAG Grounded</span>
         </div>
       </div>
 
-      {/* Main */}
-      <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
-        {/* Header */}
-        <div style={{ padding: '10px 18px', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexShrink: 0, background: 'var(--bg-2)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1 }}>
-            <button className="btn btn-ghost btn-sm" onClick={() => setSidebarOpen(!sidebarOpen)} style={{ padding: '6px 8px' }}>
-              {sidebarOpen ? <PanelLeftClose size={15} /> : <PanelLeftOpen size={15} />}
+      {/* Main Chat Stage */}
+      <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, height: '100%', position: 'relative' }}>
+        {/* Header Bar */}
+        <div style={{
+          padding: '12px 20px',
+          borderBottom: '1px solid var(--border)',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexShrink: 0,
+          background: 'var(--surface)',
+          backdropFilter: 'blur(20px)',
+          WebkitBackdropFilter: 'blur(20px)',
+          zIndex: 5,
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, flex: 1 }}>
+            <button className="btn btn-ghost btn-sm" onClick={() => setSidebarOpen(!sidebarOpen)} style={{ padding: '6px 8px' }} title={sidebarOpen ? 'Collapse chat history' : 'Expand chat history'}>
+              {sidebarOpen ? <PanelLeftClose size={16} /> : <PanelLeftOpen size={16} />}
             </button>
             <div style={{ minWidth: 0, flex: 1 }}>
               {editingTitle ? (
                 <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                  <input className="input" style={{ fontSize: 13.5, padding: '4px 8px', width: 240, height: 30 }}
-                    value={titleInput} onChange={e => setTitleInput(e.target.value)}
-                    onKeyDown={e => { if (e.key === 'Enter') handleRenameConvo(); if (e.key === 'Escape') setEditingTitle(false); }} autoFocus />
-                  <button className="btn btn-ghost btn-xs" onClick={handleRenameConvo}><Check size={12} /></button>
-                  <button className="btn btn-ghost btn-xs" onClick={() => setEditingTitle(false)}><X size={12} /></button>
+                  <input
+                    className="input"
+                    style={{ fontSize: 14, padding: '4px 10px', width: 260, height: 32 }}
+                    value={titleInput}
+                    onChange={e => setTitleInput(e.target.value)}
+                    onKeyDown={e => { if (e.key === 'Enter') handleRenameConvo(); if (e.key === 'Escape') setEditingTitle(false); }}
+                    autoFocus
+                  />
+                  <button className="btn btn-ghost btn-xs" onClick={handleRenameConvo}><Check size={13} /></button>
+                  <button className="btn btn-ghost btn-xs" onClick={() => setEditingTitle(false)}><X size={13} /></button>
                 </div>
               ) : (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <h1 style={{ fontSize: 15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontFamily: 'Inter', fontWeight: 600 }}>
-                    {activeConvo?.title || 'AI Tutor'}
+                  <h1 style={{ fontSize: 16, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontFamily: 'Outfit, sans-serif', fontWeight: 700, margin: 0 }}>
+                    {activeConvo?.title || 'AI STEM Tutor'}
                   </h1>
                   {activeConvo && (
-                    <button className="btn btn-ghost btn-xs" style={{ padding: '3px 5px', opacity: 0.5 }} onClick={() => { setEditingTitle(true); setTitleInput(activeConvo.title); }}>
+                    <button className="btn btn-ghost btn-xs" style={{ padding: '3px 6px', opacity: 0.5 }} onClick={() => { setEditingTitle(true); setTitleInput(activeConvo.title); }} title="Rename conversation">
                       <Pencil size={11} />
                     </button>
                   )}
                 </div>
               )}
-              <p style={{ color: 'var(--text-3)', fontSize: 10.5, marginTop: 1 }}>StepFun Flash · OpenRouter</p>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 2 }}>
+                <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--emerald)', display: 'inline-block' }} />
+                <p style={{ color: 'var(--text-3)', fontSize: 11, margin: 0 }}>
+                  StepFun 3.5 Flash · Neon pgvector Vector Search Grounding
+                </p>
+              </div>
             </div>
           </div>
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexShrink: 0 }}>
-            <select className="input" style={{ width: 'auto', fontSize: 12, padding: '5px 9px', height: 32 }} value={subject} onChange={e => setSubject(e.target.value)}>
-              <option>Auto-detect</option>
-              {SUBJECTS.map(s => <option key={s}>{s}</option>)}
-            </select>
+
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexShrink: 0 }}>
+            <div style={{ position: 'relative' }}>
+              <select
+                className="input"
+                style={{ width: 'auto', fontSize: 12.5, padding: '6px 12px', height: 34, borderRadius: 8, cursor: 'pointer', background: 'var(--surface-2)' }}
+                value={subject}
+                onChange={e => setSubject(e.target.value)}
+              >
+                <option>Auto-detect</option>
+                {SUBJECTS.map(s => <option key={s}>{s}</option>)}
+              </select>
+            </div>
           </div>
         </div>
 
-        {/* Attachments bar */}
+        {/* Attachments Pill Bar */}
         {attachments.length > 0 && (
-          <div style={{ padding: '6px 18px', borderBottom: '1px solid var(--border)', display: 'flex', gap: 7, flexWrap: 'wrap', background: 'var(--bg-2)', flexShrink: 0 }}>
+          <div style={{ padding: '8px 20px', borderBottom: '1px solid var(--border)', display: 'flex', gap: 8, flexWrap: 'wrap', background: 'var(--surface-2)', flexShrink: 0, alignItems: 'center' }}>
+            <span style={{ fontSize: 11, color: 'var(--text-3)', fontWeight: 600, textTransform: 'uppercase' }}>Grounding Documents:</span>
             {attachments.map((att, i) => (
-              <div key={i} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '3px 10px', borderRadius: 100, background: 'var(--accent-dim)', border: '1px solid rgba(109,94,245,0.2)', fontSize: 11.5, color: 'var(--accent-h)' }}>
-                <Paperclip size={11} /> {att.filename}{att.pageCount ? ` (${att.pageCount}p)` : ''}
+              <div key={i} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 12px', borderRadius: 100, background: 'var(--accent-dim)', border: '1px solid rgba(99,102,241,0.25)', fontSize: 12, color: 'var(--accent-h)', fontWeight: 500 }}>
+                <Paperclip size={12} /> {att.filename}{att.pageCount ? ` (${att.pageCount}p)` : ''}
                 <button onClick={() => { const na = attachments.filter((_, j) => j !== i); setAttachments(na); }}
-                  style={{ background: 'none', border: 'none', color: 'var(--text-3)', cursor: 'pointer', padding: 1, display: 'flex' }}><X size={10} /></button>
+                  style={{ background: 'none', border: 'none', color: 'var(--text-3)', cursor: 'pointer', padding: 2, display: 'flex' }}>
+                  <X size={11} />
+                </button>
               </div>
             ))}
           </div>
         )}
 
-        {/* Connection warning */}
+        {/* Connection Warning */}
         {apiKeyMissing && (
-          <div style={{ padding: '7px 18px', background: 'var(--amber-dim)', borderBottom: '1px solid var(--amber)', flexShrink: 0 }}>
-            <p style={{ fontSize: 12, color: 'var(--amber)' }}>Connection error — check your internet or API key configuration.</p>
+          <div style={{ padding: '8px 20px', background: 'var(--amber-dim)', borderBottom: '1px solid var(--amber)', flexShrink: 0 }}>
+            <p style={{ fontSize: 12.5, color: 'var(--amber)', margin: 0 }}>
+              Connection configuration warning — check OPENROUTER_API_KEY in .env.local.
+            </p>
           </div>
         )}
 
-        {/* Empty state */}
-        {messages.length === 0 && (
-          <div style={{ padding: '24px 28px', flexShrink: 0 }}>
-            <div style={{ textAlign: 'center', marginBottom: 28, marginTop: 32 }}>
-              <div style={{ width: 52, height: 52, borderRadius: 14, background: 'var(--accent-dim)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 14px' }}>
-                <MessageSquare size={24} color="var(--accent-h)" strokeWidth={1.8} />
+        {/* Chat History View */}
+        <div style={{ flex: 1, overflowY: 'auto', padding: 'clamp(14px, 3vw, 24px) clamp(12px, 3vw, 28px)', display: 'flex', flexDirection: 'column', gap: 18 }}>
+          {/* Empty State / Welcome Screen */}
+          {messages.length === 0 && (
+            <div style={{ maxWidth: 720, margin: '14px auto', width: '100%' }}>
+              <div style={{ textAlign: 'center', marginBottom: 28 }}>
+                <div style={{
+                  width: 56, height: 56, borderRadius: 16,
+                  background: 'var(--accent-grad)',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  margin: '0 auto 14px',
+                  boxShadow: '0 8px 24px rgba(99,102,241,0.3)',
+                }}>
+                  <Sparkles size={26} color="#ffffff" strokeWidth={2} />
+                </div>
+                <h2 style={{ fontSize: 'clamp(20px, 4vw, 24px)', fontWeight: 800, fontFamily: 'Outfit, sans-serif', marginBottom: 8 }}>
+                  How can PrepPro assist your prep today?
+                </h2>
+                <p style={{ color: 'var(--text-2)', fontSize: 13.5, maxWidth: 460, margin: '0 auto', lineHeight: 1.6 }}>
+                  Deep conceptual breakdowns with verified equations, NCERT citations, and persistent memory across your study cycle.
+                </p>
               </div>
-              <h2 style={{ fontSize: 20, marginBottom: 8 }}>AI Tutor</h2>
-              <p style={{ color: 'var(--text-2)', fontSize: 13, maxWidth: 380, margin: '0 auto', lineHeight: 1.7 }}>
-                Ask questions, upload study materials, and get clear explanations with examples.
-              </p>
-            </div>
-            <div className="section-label" style={{ textAlign: 'center', marginBottom: 12 }}>Try asking</div>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center', maxWidth: 620, margin: '0 auto' }}>
-              {QUICK_PROMPTS.map((p, i) => (
-                <button key={i} onClick={() => send(p)} style={{ padding: '8px 14px', borderRadius: 100, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text-2)', cursor: 'pointer', fontSize: 12.5, transition: 'all 0.15s', fontFamily: 'Inter, sans-serif' }}
-                  onMouseEnter={e => { (e.target as HTMLElement).style.borderColor = 'var(--accent)'; (e.target as HTMLElement).style.color = 'var(--accent-h)'; }}
-                  onMouseLeave={e => { (e.target as HTMLElement).style.borderColor = 'var(--border)'; (e.target as HTMLElement).style.color = 'var(--text-2)'; }}>
-                  {p}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
 
-        {/* Messages */}
-        <div style={{ flex: 1, overflowY: 'auto', padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 18 }}>
-          {messages.map((m, i) => (
-            <div key={i} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', flexDirection: m.role === 'user' ? 'row-reverse' : 'row', animation: 'fadeUp 0.3s ease forwards' }}>
-              <div style={{ width: 28, height: 28, borderRadius: 8, background: m.role === 'user' ? 'var(--accent)' : 'var(--surface-2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, border: '1px solid var(--border)' }}>
-                {m.role === 'user'
-                  ? <span style={{ fontSize: 12, color: 'white', fontWeight: 700 }}>U</span>
-                  : <MessageSquare size={13} color="var(--text-2)" strokeWidth={2} />
-                }
+              <div className="section-label" style={{ textAlign: 'center', marginBottom: 14, color: 'var(--text-3)' }}>
+                Recommended Inquiries
               </div>
-              <div style={{ maxWidth: '82%', padding: '11px 15px', borderRadius: m.role === 'user' ? '12px 3px 12px 12px' : '3px 12px 12px 12px', background: m.role === 'user' ? 'var(--accent)' : 'var(--surface)', border: m.role === 'user' ? 'none' : '1px solid var(--border)' }}>
-                <MessageContent content={m.content} isUser={m.role === 'user'} />
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 }}>
-                  <div style={{ fontSize: 10, color: m.role === 'user' ? 'rgba(255,255,255,0.5)' : 'var(--text-3)' }}>
-                    {m.timestamp.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 10 }}>
+                {QUICK_PROMPTS.map((p, i) => (
+                  <button
+                    key={i}
+                    onClick={() => send(p.text)}
+                    className="card-interactive"
+                    style={{
+                      padding: '14px 16px',
+                      borderRadius: 12,
+                      border: '1px solid var(--border)',
+                      background: 'var(--surface)',
+                      textAlign: 'left',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'flex-start',
+                      gap: 12,
+                    }}
+                  >
+                    <span style={{ fontSize: 20 }}>{p.icon}</span>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)', marginBottom: 2 }}>{p.title}</div>
+                      <div style={{ fontSize: 11.5, color: 'var(--text-3)', lineHeight: 1.4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.text}</div>
+                    </div>
+                    <ArrowUpRight size={14} color="var(--text-3)" style={{ flexShrink: 0, marginTop: 2 }} />
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Messages */}
+          {messages.map((m, i) => {
+            const isUser = m.role === 'user';
+            return (
+              <div
+                key={i}
+                style={{
+                  display: 'flex',
+                  gap: 12,
+                  alignItems: 'flex-start',
+                  flexDirection: isUser ? 'row-reverse' : 'row',
+                  animation: 'fadeUp 0.3s ease forwards',
+                  maxWidth: '100%',
+                }}
+              >
+                {/* Avatar */}
+                <div style={{
+                  width: 32,
+                  height: 32,
+                  borderRadius: 10,
+                  background: isUser ? 'var(--accent-grad)' : 'var(--surface-2)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                  border: isUser ? 'none' : '1px solid var(--border)',
+                  boxShadow: isUser ? '0 4px 12px rgba(99,102,241,0.25)' : 'none',
+                }}>
+                  {isUser
+                    ? <UserIcon size={16} color="#ffffff" strokeWidth={2.2} />
+                    : <Bot size={17} color="var(--accent-h)" strokeWidth={2} />
+                  }
+                </div>
+
+                {/* Bubble Container */}
+                <div style={{
+                  maxWidth: '82%',
+                  padding: isUser ? '12px 18px' : '16px 20px',
+                  borderRadius: isUser ? '18px 4px 18px 18px' : '4px 18px 18px 18px',
+                  background: isUser ? 'var(--accent-grad)' : 'var(--surface)',
+                  border: isUser ? 'none' : '1px solid var(--border)',
+                  boxShadow: isUser ? '0 4px 18px rgba(99,102,241,0.22)' : '0 2px 12px rgba(0,0,0,0.04)',
+                }}>
+                  <MessageContent content={m.content} isUser={isUser} />
+
+                  <div style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    marginTop: 10,
+                    paddingTop: 8,
+                    borderTop: isUser ? '1px solid rgba(255,255,255,0.15)' : '1px solid var(--border)',
+                  }}>
+                    <span style={{ fontSize: 10.5, color: isUser ? 'rgba(255,255,255,0.65)' : 'var(--text-3)' }}>
+                      {m.timestamp.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
+                    </span>
+
+                    {!isUser && (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <button
+                          onClick={() => isSpeaking ? stopSpeaking() : speakText(m.content)}
+                          style={{
+                            background: 'transparent',
+                            border: 'none',
+                            cursor: 'pointer',
+                            color: isSpeaking ? 'var(--accent)' : 'var(--text-3)',
+                            padding: '2px 6px',
+                            borderRadius: 4,
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 4,
+                            fontSize: 11,
+                          }}
+                          title={isSpeaking ? 'Stop vocalizer' : 'Listen via TTS'}
+                        >
+                          {isSpeaking ? <><VolumeX size={13} /> Stop</> : <><Volume2 size={13} /> Read Aloud</>}
+                        </button>
+                      </div>
+                    )}
                   </div>
-                  {m.role === 'assistant' && (
-                    <button onClick={() => isSpeaking ? stopSpeaking() : speakText(m.content)}
-                      style={{ background: 'none', border: 'none', cursor: 'pointer', opacity: 0.5, padding: '1px 5px', color: isSpeaking ? 'var(--accent)' : 'var(--text-2)', display: 'flex', alignItems: 'center' }}
-                      title={isSpeaking ? 'Stop reading' : 'Read aloud'}>
-                      {isSpeaking ? <VolumeX size={13} /> : <Volume2 size={13} />}
-                    </button>
-                  )}
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
 
+          {/* Loading indicator */}
           {loading && (
-            <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-              <div style={{ width: 28, height: 28, borderRadius: 8, background: 'var(--surface-2)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid var(--border)' }}>
-                <MessageSquare size={13} color="var(--text-2)" strokeWidth={2} />
+            <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+              <div style={{
+                width: 32, height: 32, borderRadius: 10,
+                background: 'var(--surface-2)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                border: '1px solid var(--border)',
+              }}>
+                <Bot size={17} color="var(--accent-h)" strokeWidth={2} />
               </div>
-              <div style={{ padding: '12px 16px', borderRadius: '3px 12px 12px 12px', background: 'var(--surface)', border: '1px solid var(--border)', display: 'flex', gap: 5, alignItems: 'center' }}>
+              <div style={{
+                padding: '14px 20px',
+                borderRadius: '4px 18px 18px 18px',
+                background: 'var(--surface)',
+                border: '1px solid var(--border)',
+                display: 'flex',
+                gap: 6,
+                alignItems: 'center',
+              }}>
                 <span className="dot" /><span className="dot" /><span className="dot" />
+                <span style={{ fontSize: 12, color: 'var(--text-3)', marginLeft: 8 }}>Thinking & Grounding with RAG...</span>
               </div>
             </div>
           )}
           <div ref={bottomRef} />
         </div>
 
-        {/* Pending file */}
+        {/* Pending File Ingestion Alert */}
         {pendingFile && (
-          <div style={{ padding: '5px 18px', background: 'var(--bg-2)', borderTop: '1px solid var(--border)', flexShrink: 0 }}>
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '4px 12px', borderRadius: 8, background: 'var(--emerald-dim)', border: '1px solid rgba(16,185,129,0.2)', fontSize: 12, color: 'var(--emerald)' }}>
-              <Check size={12} /> {pendingFile.filename} ready — ask anything about it
-              <button onClick={() => setPendingFile(null)} style={{ background: 'none', border: 'none', color: 'var(--emerald)', cursor: 'pointer', padding: 2, display: 'flex' }}><X size={11} /></button>
+          <div style={{ padding: '8px 24px', background: 'var(--surface-2)', borderTop: '1px solid var(--border)', flexShrink: 0 }}>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '5px 14px', borderRadius: 8, background: 'var(--emerald-dim)', border: '1px solid rgba(16,185,129,0.25)', fontSize: 12.5, color: 'var(--emerald)' }}>
+              <Check size={14} /> &quot;{pendingFile.filename}&quot; indexed — ask anything about this document.
+              <button onClick={() => setPendingFile(null)} style={{ background: 'none', border: 'none', color: 'var(--emerald)', cursor: 'pointer', padding: 2, display: 'flex' }}><X size={12} /></button>
             </div>
           </div>
         )}
 
-        {/* Input area */}
-        <div style={{ padding: '10px 18px 14px', borderTop: '1px solid var(--border)', flexShrink: 0, background: 'var(--bg-2)' }}>
-          <div style={{ display: 'flex', gap: 7, alignItems: 'flex-end' }}>
+        {/* Floating Input Dock */}
+        <div style={{
+          padding: `10px clamp(10px, 3vw, 20px) ${isMobile ? 68 : 12}px`,
+          borderTop: '1px solid var(--border)',
+          flexShrink: 0,
+          background: 'var(--surface)',
+          backdropFilter: 'blur(20px)',
+          WebkitBackdropFilter: 'blur(20px)',
+        }}>
+          <div style={{
+            display: 'flex',
+            gap: 8,
+            alignItems: 'flex-end',
+            background: 'var(--bg-3)',
+            borderRadius: 14,
+            padding: '8px 12px',
+            border: '1px solid var(--border)',
+            boxShadow: '0 4px 16px rgba(0,0,0,0.05)',
+          }}>
             <input ref={fileRef} type="file" accept=".pdf,.txt,.md,.csv,.json,.xml,.html" onChange={handleFileUpload} style={{ display: 'none' }} />
-            <button className="btn btn-ghost" style={{ height: 40, padding: '0 9px', flexShrink: 0, color: uploadingFile ? 'var(--amber)' : 'var(--text-2)' }}
-              onClick={() => fileRef.current?.click()} disabled={uploadingFile} title="Attach file">
-              {uploadingFile ? <Loader2 size={15} className="spin" /> : <Paperclip size={15} strokeWidth={2} />}
+
+            <button
+              className="btn btn-ghost"
+              style={{ height: 38, width: 38, padding: 0, borderRadius: 10, flexShrink: 0, color: uploadingFile ? 'var(--amber)' : 'var(--text-2)' }}
+              onClick={() => fileRef.current?.click()}
+              disabled={uploadingFile}
+              title="Attach PDF, notes or assignment"
+            >
+              {uploadingFile ? <Loader2 size={16} className="spin" /> : <Paperclip size={16} strokeWidth={2} />}
             </button>
 
-            <textarea ref={inputRef} className="input" rows={2}
-              style={{ resize: 'none', minHeight: 40, maxHeight: 120, lineHeight: 1.5, flex: 1, padding: '10px 12px' }}
-              placeholder={isListening ? 'Listening...' : 'Ask anything... (Enter to send, Shift+Enter for new line)'}
-              value={input} onChange={e => setInput(e.target.value)}
-              onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }} />
+            <textarea
+              ref={inputRef}
+              rows={1}
+              style={{
+                flex: 1,
+                background: 'transparent',
+                border: 'none',
+                outline: 'none',
+                color: 'var(--text)',
+                fontSize: 14,
+                fontFamily: 'Inter, sans-serif',
+                resize: 'none',
+                minHeight: 26,
+                maxHeight: 140,
+                lineHeight: 1.5,
+                padding: '6px 4px',
+              }}
+              placeholder={isListening ? 'Listening to voice...' : 'Ask a STEM question, request derivations, or explore concepts... (Shift+Enter for newline)'}
+              value={input}
+              onChange={e => setInput(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }}
+            />
 
-            <button className="btn btn-ghost" style={{ height: 40, padding: '0 9px', flexShrink: 0, color: isListening ? 'var(--rose)' : 'var(--text-2)', background: isListening ? 'var(--rose-dim)' : 'transparent' }}
-              onClick={toggleListen} title={isListening ? 'Stop listening' : 'Dictate'}>
-              {isListening ? <MicOff size={15} strokeWidth={2} /> : <Mic size={15} strokeWidth={2} />}
+            <button
+              className="btn btn-ghost"
+              style={{
+                height: 38, width: 38, padding: 0, borderRadius: 10, flexShrink: 0,
+                color: isListening ? '#ffffff' : 'var(--text-2)',
+                background: isListening ? 'var(--rose)' : 'transparent',
+                boxShadow: isListening ? '0 0 12px rgba(244,63,94,0.5)' : 'none',
+              }}
+              onClick={toggleListen}
+              title={isListening ? 'Stop recording' : 'Dictate question via voice'}
+            >
+              {isListening ? <MicOff size={16} strokeWidth={2} /> : <Mic size={16} strokeWidth={2} />}
             </button>
 
-            <button className="btn btn-primary" style={{ height: 40, minWidth: 64, justifyContent: 'center', flexShrink: 0 }}
-              onClick={() => send()} disabled={loading || !input.trim()}>
-              <Send size={14} strokeWidth={2} />
+            <button
+              className="btn btn-primary"
+              style={{ height: 38, width: 44, padding: 0, borderRadius: 10, justifyContent: 'center', flexShrink: 0 }}
+              onClick={() => send()}
+              disabled={loading || !input.trim()}
+              title="Send message"
+            >
+              <Send size={15} strokeWidth={2} />
             </button>
           </div>
-          <p style={{ fontSize: 10.5, color: 'var(--text-3)', marginTop: 6 }}>
-            StepFun 3.5 Flash · {attachments.length > 0 ? `${attachments.length} file(s) attached` : 'Attach PDFs & docs'} · {memories.length > 0 ? `${memories.length} memories` : 'Building memory'}
-          </p>
+
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 8, padding: '0 4px', fontSize: 11, color: 'var(--text-3)' }}>
+            <span>StepFun 3.5 Flash · RAG Vector-Grounding Active</span>
+            <span>{attachments.length > 0 ? `${attachments.length} attachment(s)` : 'PDF/Text Grounding Ready'} · {memories.length} facts in memory</span>
+          </div>
         </div>
       </div>
     </div>

@@ -5,11 +5,15 @@ import { exportToMarkdown, downloadAsMarkdown, downloadAsJSON } from '@/core/ser
 import { speak, stopSpeaking } from '@/core/ai/tts';
 import {
   Video, Loader2, Download, X, ChevronLeft, ChevronRight,
-  Volume2, VolumeX, RotateCcw, BookOpen, LayoutList, FileQuestion, Map
+  Volume2, VolumeX, RotateCcw, BookOpen, LayoutList, FileQuestion, Map,
+  Sparkles, Layers, ArrowRight, PlayCircle
 } from 'lucide-react';
 
 interface VideoNotes {
-  title: string; subject: string; duration: string; summary: string;
+  title: string;
+  subject: string;
+  duration: string;
+  summary: string;
   keyTopics: string[];
   conceptMap: { concept: string; definition: string; examples: string[]; relatedConcepts: string[] }[];
   structuredNotes: { section: string; timestamp: string; content: string; keyPoints: string[]; formulas: string[] }[];
@@ -20,269 +24,460 @@ interface VideoNotes {
 }
 
 export default function VideoProcessor() {
-  const [url, setUrl]           = useState('');
-  const [title, setTitle]       = useState('');
-  const [subject, setSubject]   = useState('Auto-detect');
-  const [notes, setNotes]       = useState<VideoNotes | null>(null);
-  const [loading, setLoading]   = useState(false);
-  const [error, setError]       = useState('');
+  const [url, setUrl]             = useState('');
+  const [title, setTitle]         = useState('');
+  const [subject, setSubject]     = useState('Auto-detect');
+  const [notes, setNotes]         = useState<VideoNotes | null>(null);
+  const [loading, setLoading]     = useState(false);
+  const [error, setError]         = useState('');
   const [activeTab, setActiveTab] = useState<'notes' | 'flashcards' | 'concepts' | 'practice'>('notes');
   const [flashcardIdx, setFlashcardIdx] = useState(0);
-  const [showFlashBack, setShowFlashBack] = useState(false);
-  const [speaking, setSpeaking] = useState(false);
-  const [history, setHistory]   = useState<{ url: string; title: string; subject: string }[]>([]);
+  const [isFlipped, setIsFlipped] = useState(false);
+  const [speaking, setSpeaking]   = useState(false);
+  const [history, setHistory]     = useState<{ url: string; title: string; subject: string }[]>([]);
 
   const process = async () => {
     if (!url.trim()) return;
-    setLoading(true); setError('');
+    setLoading(true);
+    setError('');
     try {
-      const res  = await fetch('/api/media/video', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ videoUrl: url, videoTitle: title, subject }) });
+      const res = await fetch('/api/media/video', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ videoUrl: url, videoTitle: title, subject }),
+      });
       const data = await res.json();
       if (data.notes) {
-        setNotes(data.notes); setActiveTab('notes');
+        setNotes(data.notes);
+        setActiveTab('notes');
         setHistory(prev => [{ url, title: data.notes.title, subject: data.notes.subject }, ...prev.slice(0, 4)]);
-      } else setError(data.error || 'Failed to process video. Try a different URL.');
-    } catch { setError('Network error — check your connection.'); }
+      } else {
+        setError(data.error || 'Failed to process lecture video. Please verify the URL.');
+      }
+    } catch {
+      setError('Network error — check your connection.');
+    }
     setLoading(false);
   };
 
   const handleSpeak = (text: string) => {
-    if (speaking) { stopSpeaking(); setSpeaking(false); }
-    else { speak(text, 'en-IN'); setSpeaking(true); setTimeout(() => setSpeaking(false), text.length * 60); }
+    if (speaking) {
+      stopSpeaking();
+      setSpeaking(false);
+    } else {
+      speak(text, 'en-IN');
+      setSpeaking(true);
+      setTimeout(() => setSpeaking(false), text.length * 65);
+    }
   };
 
   const TABS = [
-    { id: 'notes',     label: 'Notes',     icon: LayoutList   },
-    { id: 'flashcards',label: 'Flashcards',icon: BookOpen,  count: notes?.flashcards?.length },
-    { id: 'concepts',  label: 'Concepts',  icon: Map,       count: notes?.conceptMap?.length },
-    { id: 'practice',  label: 'Practice',  icon: FileQuestion, count: notes?.practiceQuestions?.length },
+    { id: 'notes',      label: 'Structured Notes', icon: LayoutList,   count: notes?.structuredNotes?.length },
+    { id: 'flashcards', label: 'Flashcards',       icon: BookOpen,     count: notes?.flashcards?.length },
+    { id: 'concepts',   label: 'Concept Map',      icon: Map,          count: notes?.conceptMap?.length },
+    { id: 'practice',   label: 'PYQ Drill',        icon: FileQuestion, count: notes?.practiceQuestions?.length },
   ] as const;
 
   return (
-    <div style={{ padding: '32px', maxWidth: 1000, margin: '0 auto' }}>
+    <div style={{ padding: 'clamp(18px, 4vw, 36px) clamp(12px, 3vw, 28px)', maxWidth: 1040, margin: '0 auto' }}>
       {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 28 }}>
-        <div style={{ width: 40, height: 40, borderRadius: 10, background: 'var(--rose-dim)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <Video size={20} color="var(--rose)" strokeWidth={1.8} />
+      <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 28 }}>
+        <div style={{
+          width: 46, height: 46, borderRadius: 12,
+          background: 'var(--rose-dim)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          boxShadow: '0 4px 16px rgba(244,63,94,0.2)',
+        }}>
+          <Video size={24} color="var(--rose)" strokeWidth={2} />
         </div>
         <div>
-          <h1 style={{ fontSize: 22 }}>Lecture Digest</h1>
-          <p style={{ color: 'var(--text-2)', fontSize: 12.5, marginTop: 2 }}>
-            YouTube URL → real transcript → structured notes, flashcards &amp; concept maps
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <h1 style={{ fontSize: 24, fontFamily: 'Outfit, sans-serif', fontWeight: 700, margin: 0 }}>
+              Lecture Digest &amp; Video Engine
+            </h1>
+            <span className="badge badge-red" style={{ fontSize: 11 }}>Transcript Grounded</span>
+          </div>
+          <p style={{ color: 'var(--text-2)', fontSize: 13, marginTop: 3 }}>
+            Transform long STEM video lectures into interactive notes, flashcard decks, and concept maps
           </p>
         </div>
       </div>
 
-      {/* Input card */}
-      <div className="card" style={{ padding: 22, marginBottom: 20 }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      {/* Input Card */}
+      <div className="card glass-panel" style={{ padding: 'clamp(16px, 3.5vw, 26px)', marginBottom: 24, borderRadius: 16 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div>
-            <label style={{ fontSize: 11.5, color: 'var(--text-2)', display: 'block', marginBottom: 5 }}>YouTube URL *</label>
-            <input className="input" placeholder="https://youtube.com/watch?v=..."
-              value={url} onChange={e => setUrl(e.target.value)} onKeyDown={e => e.key === 'Enter' && process()} />
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 12 }}>
-            <div>
-              <label style={{ fontSize: 11.5, color: 'var(--text-2)', display: 'block', marginBottom: 5 }}>Title / Topic (improves accuracy)</label>
-              <input className="input" placeholder="e.g., Newton's Laws — Class 11 Physics" value={title} onChange={e => setTitle(e.target.value)} />
+            <label style={{ fontSize: 12, color: 'var(--text-2)', display: 'block', marginBottom: 6, fontWeight: 600 }}>
+              YouTube Lecture Video URL *
+            </label>
+            <div style={{ position: 'relative' }}>
+              <input
+                className="input"
+                style={{ borderRadius: 10, paddingLeft: 38 }}
+                placeholder="https://www.youtube.com/watch?v=... or https://youtu.be/..."
+                value={url}
+                onChange={e => setUrl(e.target.value)}
+                onKeyDown={e => e.key === 'Enter' && process()}
+              />
+              <PlayCircle size={18} color="var(--text-3)" style={{ position: 'absolute', left: 12, top: 11 }} />
             </div>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 14 }}>
             <div>
-              <label style={{ fontSize: 11.5, color: 'var(--text-2)', display: 'block', marginBottom: 5 }}>Subject</label>
-              <select className="input" value={subject} onChange={e => setSubject(e.target.value)} style={{ width: 160 }}>
+              <label style={{ fontSize: 12, color: 'var(--text-2)', display: 'block', marginBottom: 6, fontWeight: 600 }}>
+                Lecture Topic / Chapter (Helps prompt precision)
+              </label>
+              <input
+                className="input"
+                style={{ borderRadius: 10 }}
+                placeholder="e.g. Work, Energy and Power — JEE Advanced One-Shot"
+                value={title}
+                onChange={e => setTitle(e.target.value)}
+              />
+            </div>
+
+            <div>
+              <label style={{ fontSize: 12, color: 'var(--text-2)', display: 'block', marginBottom: 6, fontWeight: 600 }}>
+                Domain Subject
+              </label>
+              <select
+                className="input"
+                value={subject}
+                onChange={e => setSubject(e.target.value)}
+                style={{ width: '100%', borderRadius: 10 }}
+              >
                 <option>Auto-detect</option>
                 {SUBJECTS.map(s => <option key={s}>{s}</option>)}
               </select>
             </div>
           </div>
+
           {error && (
-            <div style={{ padding: '10px 14px', background: 'var(--rose-dim)', borderRadius: 9, color: 'var(--rose)', fontSize: 13, border: '1px solid rgba(244,63,94,0.2)' }}>
+            <div style={{ padding: '10px 16px', background: 'var(--rose-dim)', borderRadius: 10, color: 'var(--rose)', fontSize: 13, border: '1px solid rgba(244,63,94,0.25)' }}>
               {error}
             </div>
           )}
-          <button className="btn btn-primary" onClick={process} disabled={loading || !url.trim()} style={{ justifyContent: 'center' }}>
-            {loading
-              ? <><Loader2 size={14} className="spin" /> Fetching transcript &amp; generating notes...</>
-              : <><Video size={14} /> Process Video</>}
+
+          <button
+            className="btn btn-primary"
+            onClick={process}
+            disabled={loading || !url.trim()}
+            style={{
+              justifyContent: 'center',
+              height: 42,
+              borderRadius: 11,
+              fontWeight: 600,
+              boxShadow: '0 4px 16px rgba(99,102,241,0.25)',
+            }}
+          >
+            {loading ? (
+              <><Loader2 size={16} className="spin" /> Extracting Real Transcripts &amp; Synthesizing Notes...</>
+            ) : (
+              <><Sparkles size={16} /> Process &amp; Digest Lecture</>
+            )}
           </button>
         </div>
       </div>
 
-      {/* History */}
+      {/* Recent History */}
       {history.length > 0 && !notes && (
-        <div style={{ marginBottom: 20 }}>
-          <div className="section-label" style={{ marginBottom: 9 }}>Recent</div>
+        <div style={{ marginBottom: 24 }}>
+          <div className="section-label" style={{ marginBottom: 10 }}>Recent Digests</div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {history.map((h, i) => (
-              <button key={i} onClick={() => { setUrl(h.url); setTitle(h.title); setSubject(h.subject); }} style={{ padding: '5px 13px', borderRadius: 100, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text-2)', cursor: 'pointer', fontSize: 12, fontFamily: 'Inter, sans-serif', display: 'flex', alignItems: 'center', gap: 6 }}>
-                <Video size={12} strokeWidth={2} /> {h.title.slice(0, 32)}
+              <button
+                key={i}
+                onClick={() => { setUrl(h.url); setTitle(h.title); setSubject(h.subject); }}
+                className="card-interactive"
+                style={{
+                  padding: '6px 14px',
+                  borderRadius: 100,
+                  border: '1px solid var(--border)',
+                  background: 'var(--surface)',
+                  color: 'var(--text-2)',
+                  cursor: 'pointer',
+                  fontSize: 12,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                }}
+              >
+                <Video size={13} color="var(--rose)" />
+                <span>{h.title.slice(0, 36)}...</span>
               </button>
             ))}
           </div>
         </div>
       )}
 
+      {/* Synthesized Notes Arena */}
       {notes && (
         <div>
-          {/* Video meta */}
-          <div className="card" style={{ padding: 22, marginBottom: 20 }}>
-            <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
-              <div style={{ width: 44, height: 44, borderRadius: 11, background: 'var(--rose-dim)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, border: '1px solid rgba(244,63,94,0.2)' }}>
-                <Video size={20} color="var(--rose)" strokeWidth={1.8} />
+          {/* Lecture Meta Banner */}
+          <div className="card glass-panel" style={{ padding: 'clamp(16px, 3.5vw, 26px)', marginBottom: 22, borderRadius: 16 }}>
+            <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+              <div style={{
+                width: 48, height: 48, borderRadius: 12,
+                background: 'var(--rose-dim)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                flexShrink: 0, border: '1px solid rgba(244,63,94,0.3)',
+              }}>
+                <Video size={22} color="var(--rose)" strokeWidth={2} />
               </div>
-              <div style={{ flex: 1 }}>
-                <h2 style={{ fontSize: 18, marginBottom: 8 }}>{notes.title}</h2>
-                <div style={{ display: 'flex', gap: 7, flexWrap: 'wrap', marginBottom: 11 }}>
+
+              <div style={{ flex: 1, minWidth: 260 }}>
+                <h2 style={{ fontSize: 20, fontFamily: 'Outfit, sans-serif', fontWeight: 700, margin: '0 0 8px' }}>
+                  {notes.title}
+                </h2>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
                   <span className="badge badge-blue">{notes.subject}</span>
                   <span className="badge badge-purple">{notes.duration}</span>
-                  {notes.keyTopics?.slice(0, 4).map((t, i) => <span key={i} className="badge badge-green" style={{ fontSize: 11 }}>{t}</span>)}
+                  {notes.keyTopics?.slice(0, 4).map((t, i) => (
+                    <span key={i} className="badge badge-green" style={{ fontSize: 11 }}>{t}</span>
+                  ))}
                 </div>
-                <p style={{ color: 'var(--text-2)', fontSize: 13.5, lineHeight: 1.7, marginBottom: notes.hindiSummary ? 12 : 0 }}>{notes.summary}</p>
+                <p style={{ color: 'var(--text-2)', fontSize: 14, lineHeight: 1.7, margin: 0 }}>
+                  {notes.summary}
+                </p>
+
                 {notes.hindiSummary && (
-                  <div style={{ padding: '9px 14px', background: 'var(--amber-dim)', borderRadius: 9, fontSize: 13.5, color: 'var(--text-2)', border: '1px solid rgba(245,158,11,0.2)' }}>
-                    <span style={{ color: 'var(--amber)', fontWeight: 600, marginRight: 6 }}>HI:</span>{notes.hindiSummary}
+                  <div style={{
+                    marginTop: 12,
+                    padding: '10px 16px',
+                    background: 'var(--amber-dim)',
+                    borderRadius: 10,
+                    fontSize: 13.5,
+                    color: 'var(--text-2)',
+                    border: '1px solid rgba(245,158,11,0.25)',
+                  }}>
+                    <strong style={{ color: 'var(--amber)', marginRight: 6 }}>हिंदी सारांश:</strong>
+                    {notes.hindiSummary}
                   </div>
                 )}
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flexShrink: 0 }}>
-                <button className="btn btn-secondary btn-sm" onClick={() => { if (notes) downloadAsMarkdown(exportToMarkdown(notes), `${notes.title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_notes.md`); }}>
-                  <Download size={13} /> .md
+
+              {/* Action Buttons */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, flexShrink: 0 }}>
+                <button
+                  className="btn btn-secondary btn-sm"
+                  style={{ borderRadius: 8, gap: 6 }}
+                  onClick={() => downloadAsMarkdown(exportToMarkdown(notes), `${notes.title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_notes.md`)}
+                >
+                  <Download size={13} /> Export .md
                 </button>
-                <button className="btn btn-secondary btn-sm" onClick={() => { if (notes) downloadAsJSON(notes, `${notes.title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_notes.json`); }}>
-                  <Download size={13} /> .json
+                <button
+                  className="btn btn-secondary btn-sm"
+                  style={{ borderRadius: 8, gap: 6 }}
+                  onClick={() => downloadAsJSON(notes, `${notes.title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_notes.json`)}
+                >
+                  <Download size={13} /> Export .json
                 </button>
-                <button className="btn btn-ghost btn-sm" style={{ border: '1px solid var(--border)' }} onClick={() => setNotes(null)}>
-                  <X size={13} /> Clear
+                <button
+                  className="btn btn-ghost btn-sm"
+                  style={{ border: '1px solid var(--border)', borderRadius: 8, gap: 6 }}
+                  onClick={() => setNotes(null)}
+                >
+                  <X size={13} /> Close
                 </button>
               </div>
             </div>
           </div>
 
-          {/* Tabs */}
-          <div style={{ display: 'flex', gap: 6, marginBottom: 20 }}>
+          {/* Navigation Tabs */}
+          <div style={{ display: 'flex', gap: 8, marginBottom: 20, flexWrap: 'wrap' }}>
             {TABS.map(t => (
-              <button key={t.id} className={`tab-btn ${activeTab === t.id ? 'active' : ''}`}
+              <button
+                key={t.id}
+                className={`tab-btn ${activeTab === t.id ? 'active' : ''}`}
                 onClick={() => setActiveTab(t.id as typeof activeTab)}
-                style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <t.icon size={13} strokeWidth={2} />
-                {t.label}
-                {'count' in t && typeof t.count === 'number' && t.count > 0 && (
-                  <span style={{ fontSize: 10, background: 'var(--accent-dim)', color: 'var(--accent-h)', borderRadius: 100, padding: '1px 6px', marginLeft: 2 }}>{t.count}</span>
+                style={{ display: 'flex', alignItems: 'center', gap: 8, borderRadius: 10, padding: '8px 16px', fontSize: 13 }}
+              >
+                <t.icon size={14} strokeWidth={2} />
+                <span>{t.label}</span>
+                {t.count !== undefined && t.count > 0 && (
+                  <span style={{ fontSize: 11, background: 'var(--accent-dim)', color: 'var(--accent-h)', borderRadius: 100, padding: '1px 7px', fontWeight: 600 }}>
+                    {t.count}
+                  </span>
                 )}
               </button>
             ))}
           </div>
 
-          {/* Notes tab */}
+          {/* Structured Notes Tab */}
           {activeTab === 'notes' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-              {notes.structuredNotes?.map((s, i) => (
-                <div key={i} className="card" style={{ padding: 22 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              {notes.structuredNotes?.map((section, idx) => (
+                <div key={idx} className="card" style={{ padding: 'clamp(16px, 3.5vw, 24px) clamp(14px, 3.5vw, 28px)', borderRadius: 16 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <h3 style={{ fontSize: 15 }}>{s.section}</h3>
-                      {s.timestamp && <span className="badge badge-purple" style={{ fontSize: 11 }}>{s.timestamp}</span>}
+                      <h3 style={{ fontSize: 16, fontFamily: 'Outfit, sans-serif', fontWeight: 700, margin: 0 }}>
+                        {section.section}
+                      </h3>
+                      {section.timestamp && (
+                        <span className="badge badge-purple" style={{ fontSize: 11 }}>
+                          {section.timestamp}
+                        </span>
+                      )}
                     </div>
-                    <button className="btn btn-ghost btn-sm" onClick={() => handleSpeak(s.content)} style={{ gap: 5 }}>
-                      {speaking ? <><VolumeX size={13} /> Stop</> : <><Volume2 size={13} /> Listen</>}
+                    <button
+                      className="btn btn-ghost btn-sm"
+                      onClick={() => handleSpeak(section.content)}
+                      style={{ gap: 6, borderRadius: 8 }}
+                    >
+                      {speaking ? <><VolumeX size={14} /> Stop</> : <><Volume2 size={14} /> Read Aloud</>}
                     </button>
                   </div>
-                  <p style={{ color: 'var(--text-2)', fontSize: 13.5, lineHeight: 1.8, marginBottom: 14 }}>{s.content}</p>
-                  {s.keyPoints?.length > 0 && (
-                    <div style={{ marginBottom: 12 }}>
-                      <div className="section-label" style={{ color: 'var(--accent-h)', marginBottom: 8 }}>Key Points</div>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-                        {s.keyPoints.map((p, pi) => (
-                          <div key={pi} style={{ padding: '7px 12px', background: 'var(--bg-3)', borderRadius: 7, fontSize: 13, color: 'var(--text-2)', borderLeft: '2px solid var(--accent)' }}>{p}</div>
+
+                  <p style={{ color: 'var(--text-2)', fontSize: 14, lineHeight: 1.8, marginBottom: 16 }}>
+                    {section.content}
+                  </p>
+
+                  {section.keyPoints?.length > 0 && (
+                    <div style={{ marginBottom: 14 }}>
+                      <div className="section-label" style={{ color: 'var(--accent-h)', marginBottom: 8 }}>
+                        Crucial Takeaways
+                      </div>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                        {section.keyPoints.map((pt, pi) => (
+                          <div
+                            key={pi}
+                            style={{
+                              padding: '8px 14px',
+                              background: 'var(--surface-2)',
+                              borderRadius: 8,
+                              fontSize: 13,
+                              color: 'var(--text-2)',
+                              borderLeft: '3px solid var(--accent)',
+                            }}
+                          >
+                            {pt}
+                          </div>
                         ))}
                       </div>
                     </div>
                   )}
-                  {s.formulas?.filter(f => f).length > 0 && (
+
+                  {section.formulas?.filter(f => f).length > 0 && (
                     <div>
-                      <div className="section-label" style={{ color: 'var(--emerald)', marginBottom: 7 }}>Formulas</div>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                        {s.formulas.filter(f => f).map((f, fi) => (
-                          <code key={fi} style={{ padding: '5px 10px', background: 'var(--bg-3)', borderRadius: 7, fontSize: 13, color: 'var(--emerald)', border: '1px solid rgba(16,185,129,0.2)', fontFamily: 'JetBrains Mono' }}>{f}</code>
+                      <div className="section-label" style={{ color: 'var(--emerald)', marginBottom: 8 }}>
+                        Formulas &amp; Definitions
+                      </div>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                        {section.formulas.filter(f => f).map((form, fi) => (
+                          <div
+                            key={fi}
+                            style={{
+                              padding: '8px 14px',
+                              background: 'var(--emerald-dim)',
+                              borderRadius: 8,
+                              fontSize: 13,
+                              fontFamily: 'JetBrains Mono, monospace',
+                              color: 'var(--emerald)',
+                              border: '1px solid rgba(16,185,129,0.2)',
+                            }}
+                          >
+                            {form}
+                          </div>
                         ))}
                       </div>
                     </div>
                   )}
                 </div>
               ))}
-              {notes.furtherReading?.length > 0 && (
-                <div className="card" style={{ padding: 20 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-                    <BookOpen size={15} color="var(--text-2)" strokeWidth={2} />
-                    <h3 style={{ fontSize: 14 }}>Further Reading</h3>
-                  </div>
-                  {notes.furtherReading.map((r, i) => (
-                    <div key={i} style={{ padding: '7px 0', borderBottom: i < notes.furtherReading.length - 1 ? '1px solid var(--border)' : 'none', fontSize: 13, color: 'var(--text-2)' }}>
-                      — {r}
-                    </div>
-                  ))}
-                </div>
-              )}
             </div>
           )}
 
-          {/* Flashcards tab */}
-          {activeTab === 'flashcards' && (
-            <div style={{ maxWidth: 520, margin: '0 auto' }}>
-              {notes.flashcards?.length > 0 ? (
-                <>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-2)', fontSize: 12.5, marginBottom: 10 }}>
-                    <span>Card {flashcardIdx + 1} / {notes.flashcards.length}</span>
-                    <div style={{ display: 'flex', gap: 8 }}>
-                      <button className="btn btn-ghost btn-sm" onClick={() => handleSpeak(showFlashBack ? notes.flashcards[flashcardIdx].back : notes.flashcards[flashcardIdx].front)}>
-                        {speaking ? <VolumeX size={13} /> : <Volume2 size={13} />}
-                      </button>
-                      <button className="btn btn-ghost btn-sm" onClick={() => { setFlashcardIdx(0); setShowFlashBack(false); }}>
-                        <RotateCcw size={13} /> Reset
-                      </button>
-                    </div>
-                  </div>
-                  <div className="progress-bar" style={{ marginBottom: 20 }}>
-                    <div className="progress-fill" style={{ width: `${((flashcardIdx + 1) / notes.flashcards.length) * 100}%` }} />
-                  </div>
-                  <div onClick={() => setShowFlashBack(!showFlashBack)} style={{ padding: 40, background: 'var(--surface)', border: `2px solid ${showFlashBack ? 'var(--emerald)' : 'var(--border)'}`, borderRadius: 16, cursor: 'pointer', minHeight: 200, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', textAlign: 'center', transition: 'all 0.3s' }}>
-                    <div className="section-label" style={{ marginBottom: 20, color: showFlashBack ? 'var(--emerald)' : 'var(--text-3)' }}>
-                      {showFlashBack ? 'Answer' : 'Question'} — tap to flip
-                    </div>
-                    <p style={{ fontSize: 18, lineHeight: 1.6, color: showFlashBack ? 'var(--emerald)' : 'var(--text)' }}>
-                      {showFlashBack ? notes.flashcards[flashcardIdx].back : notes.flashcards[flashcardIdx].front}
+          {/* Flashcards Tab with 3D Flip */}
+          {activeTab === 'flashcards' && notes.flashcards && notes.flashcards.length > 0 && (
+            <div style={{ maxWidth: 640, margin: '0 auto' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+                <span style={{ fontSize: 13, color: 'var(--text-3)', fontWeight: 600 }}>
+                  Card {flashcardIdx + 1} of {notes.flashcards.length}
+                </span>
+                <span style={{ fontSize: 12, color: 'var(--text-3)' }}>
+                  Click card to flip
+                </span>
+              </div>
+
+              {/* 3D Flip Card Container */}
+              <div
+                className="perspective-1000"
+                onClick={() => setIsFlipped(f => !f)}
+                style={{ height: 280, cursor: 'pointer', marginBottom: 20 }}
+              >
+                <div className={`flip-card-inner ${isFlipped ? 'flipped' : ''}`}>
+                  {/* Front Card */}
+                  <div className="flip-card-front card glass-panel" style={{
+                    display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center',
+                    padding: 32, borderRadius: 20, textAlign: 'center', border: '1px solid var(--border)',
+                  }}>
+                    <span className="badge badge-purple" style={{ marginBottom: 16 }}>Concept Prompt</span>
+                    <p style={{ fontSize: 18, fontWeight: 600, color: 'var(--text)', lineHeight: 1.6, margin: 0 }}>
+                      {notes.flashcards[flashcardIdx]?.front}
                     </p>
                   </div>
-                  <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
-                    <button className="btn btn-secondary" style={{ flex: 1, justifyContent: 'center' }} disabled={flashcardIdx === 0}
-                      onClick={() => { setFlashcardIdx(i => i - 1); setShowFlashBack(false); }}>
-                      <ChevronLeft size={14} /> Prev
-                    </button>
-                    <button className="btn btn-primary" style={{ flex: 1, justifyContent: 'center' }} disabled={flashcardIdx === notes.flashcards.length - 1}
-                      onClick={() => { setFlashcardIdx(i => i + 1); setShowFlashBack(false); }}>
-                      Next <ChevronRight size={14} />
-                    </button>
+
+                  {/* Back Card */}
+                  <div className="flip-card-back card glass-panel" style={{
+                    display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center',
+                    padding: 32, borderRadius: 20, textAlign: 'center',
+                    background: 'var(--accent-dim)', border: '1px solid var(--accent)',
+                  }}>
+                    <span className="badge badge-green" style={{ marginBottom: 16 }}>Explanation &amp; Formula</span>
+                    <p style={{ fontSize: 16, fontWeight: 500, color: 'var(--text)', lineHeight: 1.7, margin: 0 }}>
+                      {notes.flashcards[flashcardIdx]?.back}
+                    </p>
                   </div>
-                </>
-              ) : <p style={{ color: 'var(--text-3)', fontSize: 14 }}>No flashcards were generated for this video.</p>}
+                </div>
+              </div>
+
+              {/* Navigation Controls */}
+              <div style={{ display: 'flex', justifyContent: 'center', gap: 12 }}>
+                <button
+                  className="btn btn-secondary"
+                  disabled={flashcardIdx === 0}
+                  onClick={() => { setFlashcardIdx(i => Math.max(0, i - 1)); setIsFlipped(false); }}
+                  style={{ borderRadius: 10, padding: '8px 16px', gap: 6 }}
+                >
+                  <ChevronLeft size={16} /> Previous
+                </button>
+                <button
+                  className="btn btn-secondary"
+                  disabled={flashcardIdx === notes.flashcards.length - 1}
+                  onClick={() => { setFlashcardIdx(i => Math.min(notes.flashcards.length - 1, i + 1)); setIsFlipped(false); }}
+                  style={{ borderRadius: 10, padding: '8px 16px', gap: 6 }}
+                >
+                  Next <ChevronRight size={16} />
+                </button>
+              </div>
             </div>
           )}
 
-          {/* Concepts tab */}
-          {activeTab === 'concepts' && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 14 }}>
-              {notes.conceptMap?.map((c, i) => (
-                <div key={i} className="card" style={{ padding: 18 }}>
-                  <div style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: 15, color: 'var(--accent-h)', marginBottom: 8 }}>{c.concept}</div>
-                  <p style={{ fontSize: 13, color: 'var(--text-2)', lineHeight: 1.7, marginBottom: 10 }}>{c.definition}</p>
+          {/* Concept Map Tab */}
+          {activeTab === 'concepts' && notes.conceptMap && (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 16 }}>
+              {notes.conceptMap.map((c, i) => (
+                <div key={i} className="card" style={{ padding: 22, borderRadius: 16 }}>
+                  <h4 style={{ fontSize: 16, fontWeight: 700, color: 'var(--accent-h)', margin: '0 0 8px' }}>
+                    {c.concept}
+                  </h4>
+                  <p style={{ fontSize: 13, color: 'var(--text-2)', lineHeight: 1.6, marginBottom: 12 }}>
+                    {c.definition}
+                  </p>
                   {c.examples?.length > 0 && (
-                    <div style={{ marginBottom: 8, fontSize: 12 }}>
-                      <span style={{ color: 'var(--text-3)', fontWeight: 600 }}>e.g. </span>
-                      <span style={{ color: 'var(--emerald)' }}>{c.examples.join(', ')}</span>
+                    <div style={{ marginBottom: 10 }}>
+                      <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-3)', textTransform: 'uppercase' }}>Examples: </span>
+                      <span style={{ fontSize: 12.5, color: 'var(--text-2)' }}>{c.examples.join(', ')}</span>
                     </div>
                   )}
                   {c.relatedConcepts?.length > 0 && (
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
-                      {c.relatedConcepts.map((r, ri) => <span key={ri} className="badge badge-blue" style={{ fontSize: 11 }}>{r}</span>)}
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 10 }}>
+                      {c.relatedConcepts.map((r, ri) => (
+                        <span key={ri} className="badge badge-muted" style={{ fontSize: 11 }}>
+                          {r}
+                        </span>
+                      ))}
                     </div>
                   )}
                 </div>
@@ -290,18 +485,24 @@ export default function VideoProcessor() {
             </div>
           )}
 
-          {/* Practice tab */}
-          {activeTab === 'practice' && (
-            <div className="card" style={{ padding: 24 }}>
-              <h3 style={{ fontSize: 14, marginBottom: 16 }}>Practice Questions from this Video</h3>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                {notes.practiceQuestions?.map((q, i) => (
-                  <div key={i} style={{ padding: '12px 16px', background: 'var(--bg-3)', borderRadius: 9, borderLeft: '3px solid var(--accent)', display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-                    <span style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, color: 'var(--accent-h)', fontSize: 13, flexShrink: 0 }}>Q{i + 1}</span>
-                    <p style={{ fontSize: 13.5, lineHeight: 1.6, margin: 0 }}>{q}</p>
-                  </div>
-                ))}
-              </div>
+          {/* Practice Tab */}
+          {activeTab === 'practice' && notes.practiceQuestions && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              {notes.practiceQuestions.map((q, i) => (
+                <div key={i} className="card" style={{ padding: '18px 22px', borderRadius: 14, display: 'flex', gap: 14, alignItems: 'flex-start' }}>
+                  <span style={{
+                    width: 26, height: 26, borderRadius: '50%',
+                    background: 'var(--accent-dim)', color: 'var(--accent-h)',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    fontSize: 12, fontWeight: 700, flexShrink: 0,
+                  }}>
+                    {i + 1}
+                  </span>
+                  <p style={{ fontSize: 14, lineHeight: 1.6, color: 'var(--text)', margin: 0 }}>
+                    {q}
+                  </p>
+                </div>
+              ))}
             </div>
           )}
         </div>

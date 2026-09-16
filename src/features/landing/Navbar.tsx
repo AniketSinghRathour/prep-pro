@@ -1,10 +1,9 @@
 'use client';
 import { useState } from 'react';
-import { Brain, ArrowRight, Sun, Moon } from 'lucide-react';
+import { Brain, ArrowRight, Sun, Moon, Sparkles, Activity, Menu, X } from 'lucide-react';
 import { useTheme } from '@/core/providers/ThemeProvider';
 import { Show, UserButton, SignInButton, SignUpButton } from '@clerk/nextjs';
 
-// SVG Google Icon
 export function GoogleIcon({ size = 16 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" style={{ flexShrink: 0 }}>
@@ -34,96 +33,138 @@ interface NavbarProps {
 
 export function Navbar({ onEnterApp }: NavbarProps) {
   const { theme, toggle } = useTheme();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const hasClerk = Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
+
+  const navLinks = [
+    { href: '#live-engine', label: 'Live Engine' },
+    { href: '#demo', label: 'Workbench' },
+    { href: '#comparison', label: 'Benchmarks' },
+    { href: '#architecture', label: 'Architecture' },
+  ];
 
   return (
     <nav style={{
       position: 'sticky',
       top: 0,
       zIndex: 100,
-      backdropFilter: 'blur(16px)',
-      background: 'rgba(9, 9, 11, 0.85)',
-      borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
-      padding: '0 24px',
-      height: 56,
+      backdropFilter: 'blur(20px) saturate(1.6)',
+      WebkitBackdropFilter: 'blur(20px) saturate(1.6)',
+      background: 'var(--surface)',
+      borderBottom: '1px solid var(--border)',
+      padding: '0 18px',
+      height: 60,
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'space-between',
+      transition: 'background-color 0.25s ease, border-color 0.25s ease',
     }}>
       {/* Brand */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <div style={{
-          width: 28,
-          height: 28,
-          borderRadius: 6,
-          background: '#18181b',
-          border: '1px solid rgba(255, 255, 255, 0.12)',
+          width: 32,
+          height: 32,
+          borderRadius: 8,
+          background: 'var(--accent-grad)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
+          boxShadow: '0 2px 10px rgba(99, 102, 241, 0.4)',
+          position: 'relative',
+          flexShrink: 0,
         }}>
-          <Brain size={16} color="var(--accent-h)" strokeWidth={2.2} />
+          <Brain size={18} color="#ffffff" strokeWidth={2.4} />
         </div>
-        <span style={{
-          fontFamily: 'Inter, sans-serif',
-          fontWeight: 700,
-          fontSize: 15,
-          letterSpacing: '-0.02em',
-          color: '#ffffff',
-        }}>
-          PrepPro
-        </span>
-        <span style={{
-          fontSize: 10,
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
+          <span style={{
+            fontFamily: 'Outfit, sans-serif',
+            fontWeight: 800,
+            fontSize: 18,
+            letterSpacing: '-0.03em',
+            color: 'var(--text)',
+          }}>
+            PrepPro
+          </span>
+          <span style={{
+            fontSize: 10,
+            fontFamily: 'JetBrains Mono, monospace',
+            fontWeight: 600,
+            color: 'var(--accent-light)',
+            padding: '1px 6px',
+            borderRadius: 6,
+            background: 'var(--accent-dim)',
+            border: '1px solid rgba(99, 102, 241, 0.2)',
+          }}>
+            v2.4
+          </span>
+        </div>
+
+        {/* Live Status Pill (hidden on very small screens to save space) */}
+        <div className="hidden-mobile" style={{
+          alignItems: 'center',
+          gap: 6,
+          padding: '3px 8px',
+          borderRadius: 99,
+          background: 'var(--emerald-dim)',
+          border: '1px solid rgba(16, 185, 129, 0.2)',
+          fontSize: 11,
           fontFamily: 'JetBrains Mono, monospace',
-          color: 'var(--text-3)',
-          padding: '2px 6px',
-          borderRadius: 4,
-          background: 'rgba(255, 255, 255, 0.04)',
-          border: '1px solid rgba(255, 255, 255, 0.06)',
+          color: 'var(--emerald)',
+          fontWeight: 600,
+          marginLeft: 4,
         }}>
-          v2.4
-        </span>
+          <span style={{
+            width: 6,
+            height: 6,
+            borderRadius: '50%',
+            background: 'var(--emerald)',
+            boxShadow: '0 0 6px var(--emerald)',
+          }} />
+          <span>768d RAG</span>
+        </div>
       </div>
 
-      {/* Nav Links */}
+      {/* Desktop Nav Links */}
       <div style={{
         display: 'flex',
         alignItems: 'center',
         gap: 24,
-        fontSize: 13,
-        fontFamily: 'JetBrains Mono, monospace',
+        fontSize: 13.5,
+        fontFamily: 'Inter, sans-serif',
+        fontWeight: 500,
         color: 'var(--text-2)',
       }} className="hidden-mobile">
-        <a href="#live-engine" style={{ transition: 'color 0.15s', textDecoration: 'none', color: 'inherit' }} onMouseEnter={e => e.currentTarget.style.color = '#ffffff'} onMouseLeave={e => e.currentTarget.style.color = 'var(--text-2)'}>
-          // Live Engine
-        </a>
-        <a href="#demo" style={{ transition: 'color 0.15s', textDecoration: 'none', color: 'inherit' }} onMouseEnter={e => e.currentTarget.style.color = '#ffffff'} onMouseLeave={e => e.currentTarget.style.color = 'var(--text-2)'}>
-          // Workbench
-        </a>
-        <a href="#comparison" style={{ transition: 'color 0.15s', textDecoration: 'none', color: 'inherit' }} onMouseEnter={e => e.currentTarget.style.color = '#ffffff'} onMouseLeave={e => e.currentTarget.style.color = 'var(--text-2)'}>
-          // Benchmark
-        </a>
-        <a href="#architecture" style={{ transition: 'color 0.15s', textDecoration: 'none', color: 'inherit' }} onMouseEnter={e => e.currentTarget.style.color = '#ffffff'} onMouseLeave={e => e.currentTarget.style.color = 'var(--text-2)'}>
-          // Architecture
-        </a>
+        {navLinks.map(link => (
+          <a
+            key={link.href}
+            href={link.href}
+            style={{ transition: 'color 0.18s', textDecoration: 'none', color: 'inherit' }}
+            onMouseEnter={e => e.currentTarget.style.color = 'var(--text)'}
+            onMouseLeave={e => e.currentTarget.style.color = 'var(--text-2)'}
+          >
+            {link.label}
+          </a>
+        ))}
       </div>
 
       {/* Actions */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         {/* Theme Toggle */}
         <button
           onClick={toggle}
           style={{
-            background: 'none',
-            border: 'none',
+            background: 'var(--surface-2)',
+            border: '1px solid var(--border)',
             color: 'var(--text-2)',
             cursor: 'pointer',
-            padding: 6,
+            padding: '7px 9px',
             display: 'flex',
-            borderRadius: 6,
+            alignItems: 'center',
+            justifyContent: 'center',
+            borderRadius: 8,
+            transition: 'all 0.18s ease',
           }}
-          title={theme === 'dark' ? 'Switch to Light' : 'Switch to Dark'}
+          title={theme === 'dark' ? 'Switch to Light mode' : 'Switch to Dark mode'}
         >
           {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
         </button>
@@ -133,35 +174,16 @@ export function Navbar({ onEnterApp }: NavbarProps) {
             <Show when="signed-out">
               <SignInButton mode="modal">
                 <button
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    color: 'var(--text-2)',
-                    fontSize: 12.5,
-                    fontFamily: 'JetBrains Mono, monospace',
-                    cursor: 'pointer',
-                    padding: '0 8px',
-                  }}
+                  className="btn btn-secondary btn-sm hidden-mobile"
+                  style={{ fontSize: 13, padding: '7px 14px', borderRadius: 8 }}
                 >
                   Sign In
                 </button>
               </SignInButton>
               <SignUpButton mode="modal">
                 <button
-                  style={{
-                    fontSize: 12.5,
-                    height: 32,
-                    padding: '0 12px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 6,
-                    borderRadius: 6,
-                    background: 'var(--accent)',
-                    border: 'none',
-                    color: '#ffffff',
-                    cursor: 'pointer',
-                    fontWeight: 600,
-                  }}
+                  className="btn btn-primary btn-sm"
+                  style={{ fontSize: 12.5, padding: '6px 12px', borderRadius: 8 }}
                 >
                   <span>Get Started</span>
                   <ArrowRight size={13} />
@@ -171,22 +193,10 @@ export function Navbar({ onEnterApp }: NavbarProps) {
             <Show when="signed-in">
               <button
                 onClick={onEnterApp}
-                style={{
-                  fontSize: 12.5,
-                  height: 32,
-                  padding: '0 12px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 6,
-                  borderRadius: 6,
-                  background: 'var(--accent)',
-                  border: 'none',
-                  color: '#ffffff',
-                  cursor: 'pointer',
-                  fontWeight: 600,
-                }}
+                className="btn btn-primary btn-sm"
+                style={{ fontSize: 12.5, padding: '6px 12px', borderRadius: 8 }}
               >
-                <span>Workspace</span>
+                <span>Launch</span>
                 <ArrowRight size={13} />
               </button>
               <UserButton />
@@ -196,47 +206,95 @@ export function Navbar({ onEnterApp }: NavbarProps) {
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <a
               href="/sign-in"
-              style={{
-                fontSize: 12.5,
-                height: 32,
-                padding: '0 12px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 6,
-                borderRadius: 6,
-                background: 'rgba(255, 255, 255, 0.08)',
-                border: '1px solid rgba(255, 255, 255, 0.14)',
-                color: '#ffffff',
-                textDecoration: 'none',
-                fontFamily: 'JetBrains Mono, monospace',
-              }}
+              className="btn btn-secondary btn-sm hidden-mobile"
+              style={{ fontSize: 13, padding: '7px 14px', borderRadius: 8 }}
             >
-              <span>Sign In</span>
+              Sign In
             </a>
             <button
               onClick={onEnterApp}
-              style={{
-                fontSize: 12.5,
-                height: 32,
-                padding: '0 12px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 6,
-                borderRadius: 6,
-                background: 'var(--accent)',
-                border: 'none',
-                color: '#ffffff',
-                cursor: 'pointer',
-                fontWeight: 600,
-              }}
+              className="btn btn-primary btn-sm"
+              style={{ fontSize: 12.5, padding: '6px 12px', borderRadius: 8 }}
             >
-              <span>Workspace</span>
+              <span>Launch</span>
               <ArrowRight size={13} />
             </button>
           </div>
         )}
+
+        {/* Mobile Hamburger Menu Button */}
+        <button
+          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+          className="mobile-only"
+          style={{
+            background: 'var(--surface-2)',
+            border: '1px solid var(--border)',
+            color: 'var(--text)',
+            cursor: 'pointer',
+            padding: '7px 9px',
+            borderRadius: 8,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+          title="Toggle Navigation Menu"
+        >
+          {mobileMenuOpen ? <X size={17} /> : <Menu size={17} />}
+        </button>
       </div>
+
+      {/* Mobile Slide-Down Drawer Menu */}
+      {mobileMenuOpen && (
+        <div
+          className="mobile-only"
+          style={{
+            position: 'absolute',
+            top: 60,
+            left: 0,
+            right: 0,
+            background: 'var(--surface)',
+            backdropFilter: 'blur(20px)',
+            WebkitBackdropFilter: 'blur(20px)',
+            borderBottom: '1px solid var(--border)',
+            padding: '16px 20px',
+            flexDirection: 'column',
+            gap: 12,
+            boxShadow: '0 16px 32px rgba(0,0,0,0.3)',
+            animation: 'fadeUp 0.2s ease forwards',
+            zIndex: 99,
+          }}
+        >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {navLinks.map(link => (
+              <a
+                key={link.href}
+                href={link.href}
+                onClick={() => setMobileMenuOpen(false)}
+                style={{
+                  fontSize: 14,
+                  fontWeight: 500,
+                  color: 'var(--text)',
+                  textDecoration: 'none',
+                  padding: '8px 12px',
+                  borderRadius: 8,
+                  background: 'var(--surface-2)',
+                }}
+              >
+                {link.label}
+              </a>
+            ))}
+          </div>
+
+          <div style={{ paddingTop: 8, borderTop: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <button
+              onClick={() => { setMobileMenuOpen(false); onEnterApp(); }}
+              className="btn btn-primary"
+              style={{ width: '100%', justifyContent: 'center', borderRadius: 8 }}
+            >
+              Enter PrepPro Workspace <ArrowRight size={14} />
+            </button>
+          </div>
+        </div>
+      )}
     </nav>
   );
 }
-export default Navbar;

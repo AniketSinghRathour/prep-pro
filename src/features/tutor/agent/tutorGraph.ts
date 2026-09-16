@@ -94,18 +94,18 @@ export function getGroqLLM(temperature = 0.6): BaseChatModel | null {
 
 /**
  * Returns a resilient LangChain Runnable model:
- * Primary: Google Gemini (gemini-2.5-flash-lite / gemini-3.5-flash-lite)
- * Fallback: Groq (openai/gpt-oss-120b or qwen) via native LangChain .withFallbacks()
+ * Primary: Groq (llama-3.3-70b-versatile / openai/gpt-oss-120b)
+ * Fallback: Google Gemini (gemini-2.5-flash-lite) via native LangChain .withFallbacks()
  */
 export function getResilientTutorLLM(temperature = 0.6): Runnable {
-  const gemini = getGeminiLLM(temperature);
   const groq = getGroqLLM(temperature);
+  const gemini = getGeminiLLM(temperature);
 
-  if (gemini && groq) {
-    return gemini.withFallbacks({ fallbacks: [groq] });
+  if (groq && gemini) {
+    return groq.withFallbacks({ fallbacks: [gemini] });
   }
-  if (gemini) return gemini;
   if (groq) return groq;
+  if (gemini) return gemini;
 
   // Fallback demo client
   return new ChatGoogleGenerativeAI({

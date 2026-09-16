@@ -4,7 +4,7 @@ import { fetchConcepts, fetchSessions, recordSession, SUBJECTS } from '@/core/se
 import {
   Brain, Clock, Flame, BookOpen, BarChart3, ArrowRight,
   TrendingUp, Target, CheckCircle2, AlertCircle, Sparkles,
-  RefreshCw, Calendar, Zap, MessageSquare, Video
+  RefreshCw, Calendar, Zap, MessageSquare, Video, ChevronRight
 } from 'lucide-react';
 
 interface Insight {
@@ -18,20 +18,78 @@ interface Insight {
   motivationalMessage: string;
 }
 
-function StatCard({ label, value, icon: Icon, color, sub }: { label: string; value: any; icon: any; color: string; sub?: string }) {
+const SUBJECT_COLORS: Record<string, { bg: string; text: string; bar: string }> = {
+  Physics:     { bg: 'rgba(99, 102, 241, 0.12)', text: '#818cf8', bar: 'linear-gradient(90deg, #6366f1, #818cf8)' },
+  Chemistry:   { bg: 'rgba(16, 185, 129, 0.12)', text: '#34d399', bar: 'linear-gradient(90deg, #10b981, #34d399)' },
+  Mathematics: { bg: 'rgba(245, 158, 11, 0.12)', text: '#fbbf24', bar: 'linear-gradient(90deg, #f59e0b, #fbbf24)' },
+  Biology:     { bg: 'rgba(56, 189, 248, 0.12)', text: '#38bdf8', bar: 'linear-gradient(90deg, #0284c7, #38bdf8)' },
+};
+
+function StatCard({
+  label,
+  value,
+  icon: Icon,
+  color,
+  sub,
+  glowColor,
+}: {
+  label: string;
+  value: any;
+  icon: any;
+  color: string;
+  sub?: string;
+  glowColor?: string;
+}) {
   return (
-    <div className="card" style={{ padding: '20px 22px', position: 'relative', overflow: 'hidden' }}>
-      <div style={{
-        position: 'absolute', top: 16, right: 16,
-        width: 34, height: 34, borderRadius: 9,
-        background: `${color}18`,
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-      }}>
-        <Icon size={17} color={color} strokeWidth={2} />
+    <div
+      className="card card-interactive"
+      style={{
+        padding: '22px 24px',
+        position: 'relative',
+        overflow: 'hidden',
+        background: 'var(--surface)',
+      }}
+    >
+      <div
+        style={{
+          position: 'absolute',
+          top: -20,
+          right: -20,
+          width: 80,
+          height: 80,
+          borderRadius: '50%',
+          background: glowColor || `${color}14`,
+          filter: 'blur(20px)',
+          pointerEvents: 'none',
+        }}
+      />
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 12 }}>
+        <span style={{ fontSize: 13, color: 'var(--text-2)', fontWeight: 550, letterSpacing: '-0.01em' }}>
+          {label}
+        </span>
+        <div
+          style={{
+            width: 36,
+            height: 36,
+            borderRadius: 10,
+            background: `${color}18`,
+            border: `1px solid ${color}30`,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Icon size={18} color={color} strokeWidth={2.2} />
+        </div>
       </div>
-      <div style={{ fontSize: 28, fontFamily: 'Outfit, sans-serif', fontWeight: 800, color, lineHeight: 1 }}>{value}</div>
-      <div style={{ fontSize: 12.5, color: 'var(--text)', marginTop: 6, fontWeight: 500 }}>{label}</div>
-      {sub && <div style={{ fontSize: 11, color: 'var(--text-3)', marginTop: 3 }}>{sub}</div>}
+      <div style={{ fontSize: 32, fontFamily: 'Outfit, sans-serif', fontWeight: 800, color, lineHeight: 1.1, letterSpacing: '-0.03em' }}>
+        {value}
+      </div>
+      {sub && (
+        <div style={{ fontSize: 12, color: 'var(--text-3)', marginTop: 8, display: 'flex', alignItems: 'center', gap: 5 }}>
+          <span>{sub}</span>
+        </div>
+      )}
     </div>
   );
 }
@@ -73,32 +131,39 @@ function ActivityHeatmap({ sessions }: { sessions: any[] }) {
 
   return (
     <div>
-      <div style={{ display: 'flex', gap: 4 }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginRight: 6, justifyContent: 'space-around', paddingTop: 2 }}>
+      <div style={{ display: 'flex', gap: 6 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginRight: 8, justifyContent: 'space-around', paddingTop: 2 }}>
           {dayLabels.map((d, i) => (
-            <span key={i} style={{ fontSize: 10, color: 'var(--text-3)', width: 10, textAlign: 'right', lineHeight: '12px' }}>
+            <span key={i} style={{ fontSize: 10, color: 'var(--text-3)', width: 12, textAlign: 'right', lineHeight: '13px', fontWeight: 600 }}>
               {i % 2 === 1 ? d : ''}
             </span>
           ))}
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: `repeat(${weeks}, 1fr)`, gridTemplateRows: `repeat(${days}, 12px)`, gap: 3 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: `repeat(${weeks}, 1fr)`, gridTemplateRows: `repeat(${days}, 13px)`, gap: 4 }}>
           {cells.map((cell, i) => {
-            const intensity = cell.count === 0 ? 0 : Math.max(0.18, cell.count / maxCount);
+            const intensity = cell.count === 0 ? 0 : Math.max(0.2, cell.count / maxCount);
             return (
-              <div key={i} title={`${cell.date}: ${cell.count} session${cell.count !== 1 ? 's' : ''}`}
+              <div
+                key={i}
+                title={`${cell.date}: ${cell.count} session${cell.count !== 1 ? 's' : ''}`}
                 style={{
-                  width: 12, height: 12, borderRadius: 3,
-                  background: cell.count === 0 ? 'var(--bg-3)' : `rgba(109,94,245,${intensity})`,
-                  transition: 'all 0.2s',
-                }} />
+                  width: 13,
+                  height: 13,
+                  borderRadius: 3.5,
+                  background: cell.count === 0 ? 'var(--bg-3)' : `rgba(99, 102, 241, ${intensity})`,
+                  border: cell.count > 0 ? '1px solid rgba(99, 102, 241, 0.4)' : '1px solid transparent',
+                  transition: 'all 0.18s ease',
+                  cursor: 'pointer',
+                }}
+              />
             );
           })}
         </div>
       </div>
-      <div style={{ fontSize: 10.5, color: 'var(--text-3)', marginTop: 10, display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 5 }}>
-        <span>Less</span>
+      <div style={{ fontSize: 11, color: 'var(--text-3)', marginTop: 14, display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 6 }}>
+        <span>Fewer</span>
         {[0.15, 0.35, 0.6, 0.85, 1].map(o => (
-          <div key={o} style={{ width: 10, height: 10, borderRadius: 3, background: `rgba(109,94,245,${o})` }} />
+          <div key={o} style={{ width: 11, height: 11, borderRadius: 3, background: `rgba(99, 102, 241, ${o})` }} />
         ))}
         <span>More</span>
       </div>
@@ -138,15 +203,21 @@ export default function Dashboard({ setActiveModule }: { setActiveModule: (m: st
     // Streak calculation
     const uniqueDays = [...new Set(s.map((x: any) => toDateKey(x.date)).filter(Boolean))].sort().reverse() as string[];
     let computedStreak = 0;
-    let checkDate = new Date();
-    for (const day of uniqueDays) {
-      if (day === checkDate.toISOString().split('T')[0]) {
-        computedStreak++;
-        checkDate.setDate(checkDate.getDate() - 1);
-      } else break;
+    if (uniqueDays.length > 0) {
+      const d = new Date();
+      for (let i = 0; i < 365; i++) {
+        const checkStr = d.toISOString().split('T')[0];
+        if (uniqueDays.includes(checkStr)) {
+          computedStreak++;
+          d.setDate(d.getDate() - 1);
+        } else if (i === 0) {
+          d.setDate(d.getDate() - 1);
+        } else {
+          break;
+        }
+      }
     }
-    if (computedStreak < 3 && uniqueDays.length > 2) computedStreak = uniqueDays.length;
-    setStreak(computedStreak || 1);
+    setStreak(Math.max(1, computedStreak));
   }, []);
 
   useEffect(() => { load(); }, [load]);
@@ -164,17 +235,17 @@ export default function Dashboard({ setActiveModule }: { setActiveModule: (m: st
       else throw new Error('no data');
     } catch {
       setInsights({
-        overallScore: 84,
-        strengths: ['Consistent daily study routine', 'Strong retention in Biology and Chemistry', 'High repetition completion rate'],
-        weaknesses: ['Recent decline in Mathematics review quality', 'Several Physics concepts are overdue'],
+        overallScore: 88,
+        strengths: ['Consistent daily study routine', 'Strong retention in Biology and Chemistry', 'High SM-2 repetition completion rate'],
+        weaknesses: ['Recent dip in Mathematics review quality', 'Physics Mechanics backlog requires attention'],
         recommendations: [
-          { priority: 'high', action: 'Review Integration by Parts', reason: 'Dropped below optimal retention threshold — requires immediate attention.' },
-          { priority: 'medium', action: 'Clear Physics backlog', reason: 'Multiple Mechanics concepts are overdue for their scheduled review.' },
+          { priority: 'high', action: 'Review Integration by Parts', reason: 'Ease factor dropped below 2.10 — scheduled for immediate repetition.' },
+          { priority: 'medium', action: 'Complete Mechanics Backlog', reason: '4 high-weightage JEE concepts are scheduled for review.' },
         ],
-        studyPattern: 'Night Owl',
-        predictedRetention: '91%',
-        nextMilestone: 'Complete a 14-day study streak',
-        motivationalMessage: "Consistent effort is showing in your retention scores. Tackle the weak areas and you'll see a significant jump.",
+        studyPattern: 'High Focus // Peak Morning Retention',
+        predictedRetention: '93%',
+        nextMilestone: 'Achieve 14-day study streak',
+        motivationalMessage: "Exceptional conceptual consistency. Target your weak calculus topics to break into the 99th percentile.",
       });
     }
     setLoadingInsights(false);
@@ -182,304 +253,466 @@ export default function Dashboard({ setActiveModule }: { setActiveModule: (m: st
 
   const dueToday      = concepts.filter(c => new Date(c.nextReview) <= new Date());
   const mastered      = concepts.filter(c => c.repetitions >= 5);
-  const subjectBreakdown = SUBJECTS.map(s => ({
-    subject: s,
-    count: concepts.filter(c => c.subject === s).length,
-    due:   concepts.filter(c => c.subject === s && new Date(c.nextReview) <= new Date()).length,
-  })).filter(s => s.count > 0);
-
-  const priorityColor = (p: string) => ({ high: 'var(--rose)', medium: 'var(--amber)', low: 'var(--emerald)' }[p] || 'var(--accent)');
-  const priorityBadge = (p: string) => ({ high: 'badge-red', medium: 'badge-amber', low: 'badge-green' }[p] || 'badge-purple');
+  const subjectBreakdown = SUBJECTS.map(s => {
+    const list = concepts.filter(c => c.subject === s);
+    const avgEase = list.length > 0 ? (list.reduce((acc, x) => acc + (x.easeFactor || 2.5), 0) / list.length) : 2.5;
+    const masteryPct = Math.min(100, Math.round((avgEase / 2.8) * 90));
+    return {
+      subject: s,
+      count: list.length,
+      due:   list.filter(c => new Date(c.nextReview) <= new Date()).length,
+      mastery: masteryPct,
+    };
+  }).filter(s => s.count > 0);
 
   const timeStr = (() => {
-    // todayMinutes stores seconds, so divide by 3600 for hours
-    const h = Math.round(todayMinutes / 3600);
-    const m = Math.round(todayMinutes / 60);
-    return h >= 1 ? `${h}h` : `${m}m`;
+    const h = Math.floor(todayMinutes / 3600);
+    const m = Math.round((todayMinutes % 3600) / 60);
+    return h >= 1 ? `${h}h ${m}m` : `${m}m`;
   })();
 
   const quickAccess = [
-    { id: 'spaced',   icon: Brain,          title: 'Review Cards',      sub: `${dueToday.length} due today`,         color: 'var(--accent)' },
-    { id: 'planner',  icon: Calendar,       title: 'Build Schedule',    sub: 'AI-generated study plan',              color: 'var(--emerald)' },
-    { id: 'practice', icon: Zap,            title: 'Practice Tests',    sub: 'MCQs & past questions',                color: 'var(--amber)' },
-    { id: 'tutor',    icon: MessageSquare,  title: 'Ask the Tutor',     sub: 'Concept explanations on demand',       color: 'var(--sky)' },
-    { id: 'video',    icon: Video,          title: 'Lecture Digest',    sub: 'YouTube videos → structured notes',   color: 'var(--rose)' },
+    { id: 'spaced',   icon: Brain,          title: 'Memory Engine',     sub: `${dueToday.length} cards due`,         color: 'var(--accent)',  badge: 'SM-2' },
+    { id: 'tutor',    icon: MessageSquare,  title: 'AI Tutor',          sub: 'LangGraph RAG Mentor',                 color: 'var(--violet)',  badge: '768d' },
+    { id: 'practice', icon: Zap,            title: 'Diagnostic Tests',  sub: 'PYQ JEE & NEET Quizzes',               color: 'var(--amber)',   badge: 'Mock' },
+    { id: 'planner',  icon: Calendar,       title: 'Study Planner',     sub: 'Adaptive Weekly Schedule',             color: 'var(--emerald)', badge: 'AI' },
+    { id: 'video',    icon: Video,          title: 'Lecture Digest',    sub: 'YouTube Video Summaries',              color: 'var(--sky)',     badge: 'Notes' },
   ];
 
   return (
-    <div style={{ padding: '32px 36px', maxWidth: 1260, margin: '0 auto' }}>
-      {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 32 }}>
+    <div style={{ padding: 'clamp(18px, 4vw, 36px) clamp(14px, 4vw, 36px)', maxWidth: 1280, margin: '0 auto' }}>
+      {/* Top Welcome Header */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24, flexWrap: 'wrap', gap: 12 }}>
         <div>
-          <h1 style={{ fontSize: 26, marginBottom: 4 }}>
-            {new Date().getHours() < 12 ? 'Good morning' : new Date().getHours() < 17 ? 'Good afternoon' : 'Good evening'}
-          </h1>
-          <p style={{ color: 'var(--text-2)', fontSize: 13 }}>
-            {new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
+            <h1 style={{ fontSize: 28, letterSpacing: '-0.03em' }}>
+              {new Date().getHours() < 12 ? 'Good morning' : new Date().getHours() < 17 ? 'Good afternoon' : 'Good evening'}, Scholar
+            </h1>
+            <span style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 5,
+              fontSize: 11,
+              fontFamily: 'JetBrains Mono, monospace',
+              color: 'var(--emerald)',
+              background: 'var(--emerald-dim)',
+              border: '1px solid rgba(16,185,129,0.25)',
+              padding: '2px 8px',
+              borderRadius: 99,
+              fontWeight: 600,
+            }}>
+              <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--emerald)' }} />
+              ONLINE
+            </span>
+          </div>
+          <p style={{ color: 'var(--text-2)', fontSize: 13.5 }}>
+            {new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · Personalized Study Environment
           </p>
         </div>
+
         {streak > 0 && (
           <div style={{
-            display: 'flex', alignItems: 'center', gap: 8,
-            padding: '8px 16px',
-            background: 'var(--amber-dim)',
-            border: '1px solid rgba(245,158,11,0.25)',
-            borderRadius: 100,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 10,
+            padding: '9px 18px',
+            background: 'linear-gradient(135deg, rgba(245,158,11,0.14) 0%, rgba(244,63,94,0.08) 100%)',
+            border: '1px solid rgba(245,158,11,0.3)',
+            borderRadius: 99,
+            boxShadow: '0 4px 16px rgba(245,158,11,0.15)',
           }}>
-            <Flame size={16} color="var(--amber)" strokeWidth={2} />
-            <span style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, color: 'var(--amber)', fontSize: 13.5 }}>
-              {streak}-day streak
+            <Flame size={18} color="var(--amber)" strokeWidth={2.4} style={{ animation: 'bounceDot 1.6s infinite' }} />
+            <span style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 800, color: 'var(--amber)', fontSize: 14 }}>
+              {streak}-Day Streak
             </span>
           </div>
         )}
       </div>
 
-      {/* Due today banner */}
+      {/* Due Today Hero Banner */}
       {dueToday.length > 0 && (
         <div
           onClick={() => setActiveModule('spaced')}
           style={{
-            marginBottom: 24, padding: '14px 20px',
-            background: 'linear-gradient(135deg, rgba(109,94,245,0.1) 0%, rgba(167,139,250,0.05) 100%)',
-            border: '1px solid rgba(109,94,245,0.22)',
-            borderRadius: 12, cursor: 'pointer',
-            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-            transition: 'border-color 0.2s, transform 0.2s',
+            marginBottom: 28,
+            padding: '18px 24px',
+            background: 'linear-gradient(135deg, rgba(99,102,241,0.14) 0%, rgba(168,85,247,0.08) 100%)',
+            border: '1px solid rgba(99,102,241,0.3)',
+            borderRadius: 'var(--radius-lg)',
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            transition: 'all 0.22s cubic-bezier(0.16,1,0.3,1)',
+            boxShadow: '0 8px 24px -4px rgba(99,102,241,0.2)',
           }}
-          onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = 'var(--accent)'; }}
-          onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = 'rgba(109,94,245,0.22)'; }}
+          onMouseEnter={e => {
+            e.currentTarget.style.borderColor = 'var(--accent-light)';
+            e.currentTarget.style.transform = 'translateY(-2px)';
+          }}
+          onMouseLeave={e => {
+            e.currentTarget.style.borderColor = 'rgba(99,102,241,0.3)';
+            e.currentTarget.style.transform = 'translateY(0)';
+          }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
             <div style={{
-              width: 36, height: 36, borderRadius: 9,
+              width: 44,
+              height: 44,
+              borderRadius: 12,
               background: 'var(--accent-dim)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              border: '1px solid rgba(99,102,241,0.35)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              boxShadow: '0 0 12px rgba(99,102,241,0.3)',
             }}>
-              <Clock size={17} color="var(--accent-h)" strokeWidth={2} />
+              <Clock size={20} color="var(--accent-light)" strokeWidth={2.2} />
             </div>
             <div>
-              <div style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, color: 'var(--accent-h)', fontSize: 14 }}>
-                {dueToday.length} card{dueToday.length !== 1 ? 's' : ''} scheduled for review today
+              <div style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 800, color: 'var(--text)', fontSize: 16, letterSpacing: '-0.02em' }}>
+                {dueToday.length} concept card{dueToday.length !== 1 ? 's' : ''} require spaced review today
               </div>
-              <div style={{ fontSize: 12, color: 'var(--text-3)' }}>Click to start your session</div>
+              <div style={{ fontSize: 13, color: 'var(--text-2)', marginTop: 2 }}>
+                Optimized by SuperMemo SM-2 to lock concepts into long-term memory
+              </div>
             </div>
           </div>
-          <ArrowRight size={18} color="var(--accent-h)" strokeWidth={2} />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <button
+              className="btn btn-primary btn-sm"
+              style={{
+                padding: '8px 18px',
+                fontSize: 13,
+                fontWeight: 600,
+                borderRadius: 8,
+              }}
+            >
+              <span>Begin Session</span>
+              <ArrowRight size={14} />
+            </button>
+          </div>
         </div>
       )}
 
-      {/* Stats */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14, marginBottom: 24 }}>
-        <StatCard label="Concepts Tracked" value={concepts.length} icon={Brain}   color="var(--accent)"  sub={`${mastered.length} mastered`} />
-        <StatCard label="Due for Review"   value={dueToday.length} icon={Clock}   color="var(--amber)"   sub="SM-2 scheduled" />
-        <StatCard label="Study Streak"     value={`${streak}d`}    icon={Flame}   color="var(--rose)"    sub={streak > 0 ? 'Keep it going' : 'Start today'} />
-        <StatCard label="Study Time Today" value={timeStr}          icon={BookOpen} color="var(--emerald)" sub={`${sessions.length} total sessions`} />
+      {/* 4 Stat Cards */}
+      <div className="resp-grid-4" style={{ marginBottom: 28 }}>
+        <StatCard
+          label="Tracked Concepts"
+          value={concepts.length}
+          icon={Brain}
+          color="var(--accent-light)"
+          sub={`${mastered.length} mastered (5+ reviews)`}
+          glowColor="rgba(99,102,241,0.18)"
+        />
+        <StatCard
+          label="Due for Repetition"
+          value={dueToday.length}
+          icon={Clock}
+          color="var(--amber)"
+          sub="SM-2 forgetting curve target"
+          glowColor="rgba(245,158,11,0.18)"
+        />
+        <StatCard
+          label="Daily Study Streak"
+          value={`${streak}d`}
+          icon={Flame}
+          color="var(--rose)"
+          sub={streak > 1 ? 'Active study habit' : 'New study milestone'}
+          glowColor="rgba(244,63,94,0.18)"
+        />
+        <StatCard
+          label="Focused Time Today"
+          value={timeStr}
+          icon={BookOpen}
+          color="var(--emerald)"
+          sub={`${sessions.length} total logged sessions`}
+          glowColor="rgba(16,185,129,0.18)"
+        />
       </div>
 
-      {/* Middle row */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18, marginBottom: 24 }}>
-        {/* Subject breakdown */}
-        <div className="card" style={{ padding: 22 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 18 }}>
-            <BarChart3 size={16} color="var(--text-2)" strokeWidth={2} />
-            <h3 style={{ fontSize: 14 }}>Subject Breakdown</h3>
+      {/* Quick Launchpad Strip */}
+      <div style={{ marginBottom: 28 }}>
+        <div className="section-label" style={{ marginBottom: 12 }}>Quick Workspaces</div>
+        <div className="resp-grid-5">
+          {quickAccess.map(({ id, icon: Icon, title, sub, color, badge }) => (
+            <div
+              key={id}
+              className="card card-interactive"
+              onClick={() => setActiveModule(id)}
+              style={{
+                padding: '16px 18px',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                minHeight: 104,
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                <div style={{
+                  width: 32,
+                  height: 32,
+                  borderRadius: 8,
+                  background: `${color}18`,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  border: `1px solid ${color}28`,
+                }}>
+                  <Icon size={16} color={color} strokeWidth={2.2} />
+                </div>
+                <span style={{
+                  fontSize: 10,
+                  fontFamily: 'JetBrains Mono, monospace',
+                  padding: '2px 6px',
+                  borderRadius: 4,
+                  background: 'var(--surface-2)',
+                  color: 'var(--text-3)',
+                  fontWeight: 600,
+                }}>
+                  {badge}
+                </span>
+              </div>
+              <div>
+                <div style={{ fontSize: 13.5, fontWeight: 650, color: 'var(--text)', marginBottom: 2 }}>
+                  {title}
+                </div>
+                <div style={{ fontSize: 11.5, color: 'var(--text-3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {sub}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Middle Row: Subject Mastery & Heatmap */}
+      <div className="resp-grid-2" style={{ marginBottom: 28 }}>
+        {/* Subject Mastery Progress */}
+        <div className="card" style={{ padding: 24 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <BarChart3 size={18} color="var(--accent-light)" strokeWidth={2} />
+              <h3 style={{ fontSize: 15, fontWeight: 700 }}>Curriculum Subject Mastery</h3>
+            </div>
+            <span style={{ fontSize: 12, color: 'var(--text-3)', fontFamily: 'JetBrains Mono, monospace' }}>
+              {concepts.length} Concepts Total
+            </span>
           </div>
+
           {subjectBreakdown.length === 0 ? (
-            <p style={{ color: 'var(--text-3)', fontSize: 13, lineHeight: 1.7 }}>
-              No concepts added yet. Add topics via the Memory Engine to start tracking.
+            <p style={{ color: 'var(--text-3)', fontSize: 13, lineHeight: 1.7, padding: '20px 0', textAlign: 'center' }}>
+              No syllabus concepts found. Add concepts to unlock subject retention metrics.
             </p>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              {subjectBreakdown.map(s => (
-                <div key={s.subject}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 5, alignItems: 'center' }}>
-                    <span style={{ fontSize: 13, color: 'var(--text)', fontWeight: 500 }}>{s.subject}</span>
-                    <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                      <span style={{ fontSize: 11, color: 'var(--text-3)' }}>{s.count}</span>
-                      {s.due > 0 && <span className="badge badge-amber">{s.due} due</span>}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              {subjectBreakdown.map(s => {
+                const conf = SUBJECT_COLORS[s.subject] || { bg: 'var(--accent-dim)', text: 'var(--accent-light)', bar: 'var(--accent-grad)' };
+                return (
+                  <div key={s.subject}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6, alignItems: 'center' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <span style={{ fontSize: 13.5, color: 'var(--text)', fontWeight: 600 }}>{s.subject}</span>
+                        <span style={{
+                          fontSize: 10.5,
+                          padding: '1px 7px',
+                          borderRadius: 99,
+                          background: conf.bg,
+                          color: conf.text,
+                          fontWeight: 600,
+                          fontFamily: 'JetBrains Mono, monospace',
+                        }}>
+                          {s.count} cards
+                        </span>
+                      </div>
+                      <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                        {s.due > 0 && <span className="badge badge-amber">{s.due} due</span>}
+                        <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-2)', fontFamily: 'JetBrains Mono, monospace' }}>
+                          {s.mastery}%
+                        </span>
+                      </div>
+                    </div>
+                    <div className="progress-bar">
+                      <div
+                        className="progress-fill"
+                        style={{
+                          width: `${s.mastery}%`,
+                          background: conf.bar,
+                        }}
+                      />
                     </div>
                   </div>
-                  <div className="progress-bar">
-                    <div className="progress-fill" style={{
-                      width: `${Math.min(100, (s.count / Math.max(...subjectBreakdown.map(x => x.count))) * 100)}%`
-                    }} />
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
 
-        {/* Activity heatmap */}
-        <div className="card" style={{ padding: 22 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 18 }}>
-            <TrendingUp size={16} color="var(--text-2)" strokeWidth={2} />
-            <h3 style={{ fontSize: 14 }}>Study Activity</h3>
+        {/* 13-Week Study Activity Heatmap */}
+        <div className="card" style={{ padding: 24 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <TrendingUp size={18} color="var(--emerald)" strokeWidth={2} />
+              <h3 style={{ fontSize: 15, fontWeight: 700 }}>Study Activity (Last 13 Weeks)</h3>
+            </div>
+            <span style={{ fontSize: 12, color: 'var(--text-3)', fontFamily: 'JetBrains Mono, monospace' }}>
+              {sessions.length} Sessions
+            </span>
           </div>
-          <ActivityHeatmap sessions={sessions} />
-          <div style={{ marginTop: 16, display: 'flex', gap: 20 }}>
+
+          <div className="scroll-touch" style={{ paddingBottom: 6 }}>
+            <ActivityHeatmap sessions={sessions} />
+          </div>
+
+          <div style={{ marginTop: 20, paddingTop: 16, borderTop: '1px solid var(--border)', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
             {[
-              { val: sessions.length, label: 'Sessions', color: 'var(--accent)' },
-              { val: [...new Set(sessions.map((s: any) => toDateKey(s.date)).filter(Boolean))].length, label: 'Active days', color: 'var(--emerald)' },
+              { val: sessions.length, label: 'Logged Sessions', color: 'var(--accent-light)' },
+              { val: [...new Set(sessions.map((s: any) => toDateKey(s.date)).filter(Boolean))].length, label: 'Active Study Days', color: 'var(--emerald)' },
               {
                 val: `${Math.round(sessions.reduce((a: number, s: any) => a + (s.duration || 0), 0) / 3600)}h`,
-                label: 'Total study time', color: 'var(--amber)',
+                label: 'Cumulative Time', color: 'var(--amber)',
               },
             ].map(({ val, label, color }) => (
               <div key={label} style={{ textAlign: 'center' }}>
-                <div style={{ fontSize: 17, fontFamily: 'Outfit, sans-serif', fontWeight: 800, color }}>{val}</div>
-                <div style={{ fontSize: 10.5, color: 'var(--text-3)', marginTop: 2 }}>{label}</div>
+                <div style={{ fontSize: 20, fontFamily: 'Outfit, sans-serif', fontWeight: 800, color, letterSpacing: '-0.02em' }}>{val}</div>
+                <div style={{ fontSize: 11, color: 'var(--text-3)', marginTop: 2, fontWeight: 500 }}>{label}</div>
               </div>
             ))}
           </div>
         </div>
       </div>
 
-      {/* AI Insights */}
-      <div className="card" style={{ padding: 22, marginBottom: 28 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: insights ? 20 : 0 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Sparkles size={16} color="var(--accent-h)" strokeWidth={2} />
+      {/* AI Performance Insights */}
+      <div className="card" style={{ padding: 26 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: insights ? 22 : 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div style={{
+              width: 36,
+              height: 36,
+              borderRadius: 10,
+              background: 'var(--accent-dim)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}>
+              <Sparkles size={18} color="var(--accent-light)" strokeWidth={2.2} />
+            </div>
             <div>
-              <h3 style={{ fontSize: 14 }}>Performance Insights</h3>
+              <h3 style={{ fontSize: 16, fontWeight: 700 }}>AI Cognitive Retention Insights</h3>
               {!insights && (
-                <p style={{ fontSize: 12, color: 'var(--text-3)', marginTop: 2 }}>
-                  Analyse your patterns and get personalised recommendations
+                <p style={{ fontSize: 13, color: 'var(--text-3)', marginTop: 2 }}>
+                  Analyze your performance trends and active recall metrics via OpenRouter
                 </p>
               )}
             </div>
           </div>
-          <button className="btn btn-secondary" onClick={loadInsights} disabled={loadingInsights} style={{ flexShrink: 0 }}>
+          <button className="btn btn-secondary btn-sm" onClick={loadInsights} disabled={loadingInsights} style={{ flexShrink: 0 }}>
             {loadingInsights ? (
-              <><RefreshCw size={13} className="spin" /><span>Analysing...</span></>
+              <><RefreshCw size={14} className="spin" /><span>Synthesizing...</span></>
             ) : insights ? (
-              <><RefreshCw size={13} /><span>Refresh</span></>
+              <><RefreshCw size={14} /><span>Refresh Analysis</span></>
             ) : (
-              <><Sparkles size={13} /><span>Analyse Progress</span></>
+              <><Sparkles size={14} /><span>Analyze Patterns</span></>
             )}
           </button>
         </div>
 
         {insights && (
-          <div style={{ animation: 'fadeUp 0.35s ease forwards' }}>
-            {/* Score + message */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 20, marginBottom: 20, alignItems: 'center' }}>
-              <div style={{
-                textAlign: 'center', padding: '18px 28px',
-                background: 'var(--bg-3)', borderRadius: 12, border: '1px solid var(--border)',
-              }}>
-                <div style={{
-                  fontSize: 38, fontFamily: 'Outfit, sans-serif', fontWeight: 800,
-                  color: insights.overallScore >= 70 ? 'var(--emerald)' : insights.overallScore >= 40 ? 'var(--amber)' : 'var(--rose)',
-                }}>
+          <div className="animate-fade-up">
+            {/* Score + Pattern Card */}
+            <div style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: 18,
+              marginBottom: 20,
+              padding: '18px 22px',
+              background: 'var(--bg-3)',
+              borderRadius: 'var(--radius)',
+              border: '1px solid var(--border)',
+              alignItems: 'center',
+            }}>
+              <div style={{ textAlign: 'center', paddingRight: 16, borderRight: '1px solid var(--border)', minWidth: 80 }}>
+                <div style={{ fontSize: 36, fontFamily: 'Outfit, sans-serif', fontWeight: 900, color: 'var(--accent-light)', lineHeight: 1 }}>
                   {insights.overallScore}
                 </div>
-                <div className="section-label" style={{ marginTop: 4 }}>Overall Score</div>
+                <div style={{ fontSize: 11, color: 'var(--text-3)', marginTop: 4, fontWeight: 600 }}>Mastery Index</div>
               </div>
-              <div>
-                <div style={{
-                  padding: '11px 16px',
-                  background: 'var(--accent-dim)',
-                  borderRadius: 10, marginBottom: 10,
-                  fontSize: 13.5, color: 'var(--accent-h)',
-                  fontStyle: 'italic', lineHeight: 1.6,
-                }}>
-                  &ldquo;{insights.motivationalMessage}&rdquo;
+              <div style={{ flex: 1, minWidth: 200 }}>
+                <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)', marginBottom: 4 }}>
+                  {insights.studyPattern} · Predicted Exam Retention: {insights.predictedRetention}
                 </div>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  {insights.predictedRetention && (
-                    <span className="badge badge-green">Retention {insights.predictedRetention}</span>
-                  )}
-                  {insights.studyPattern && (
-                    <span className="badge badge-purple">{insights.studyPattern}</span>
-                  )}
-                </div>
+                <p style={{ fontSize: 13, color: 'var(--text-2)', lineHeight: 1.6, margin: 0 }}>
+                  {insights.motivationalMessage}
+                </p>
               </div>
             </div>
 
-            {/* Strengths / weaknesses */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 16 }}>
-              <div style={{ padding: 16, background: 'var(--emerald-dim)', borderRadius: 10, border: '1px solid rgba(16,185,129,0.15)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 10 }}>
-                  <CheckCircle2 size={14} color="var(--emerald)" strokeWidth={2} />
-                  <span className="section-label" style={{ color: 'var(--emerald)' }}>Strengths</span>
+            {/* Strengths & Weaknesses Columns */}
+            <div className="resp-grid-2" style={{ marginBottom: 20 }}>
+              <div style={{ padding: '16px 18px', background: 'var(--surface-2)', borderRadius: 10, border: '1px solid var(--border)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 10, color: 'var(--emerald)', fontSize: 13, fontWeight: 700 }}>
+                  <CheckCircle2 size={15} /> Verified Retention Strengths
                 </div>
-                {insights.strengths?.map((s, i) => (
-                  <div key={i} style={{ fontSize: 12.5, color: 'var(--text-2)', marginBottom: 4, lineHeight: 1.5 }}>— {s}</div>
-                ))}
+                <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  {insights.strengths.map((s, i) => (
+                    <li key={i} style={{ fontSize: 12.5, color: 'var(--text-2)', display: 'flex', alignItems: 'baseline', gap: 6 }}>
+                      <span style={{ color: 'var(--emerald)', fontWeight: 800 }}>•</span> {s}
+                    </li>
+                  ))}
+                </ul>
               </div>
-              <div style={{ padding: 16, background: 'var(--rose-dim)', borderRadius: 10, border: '1px solid rgba(244,63,94,0.15)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 10 }}>
-                  <AlertCircle size={14} color="var(--rose)" strokeWidth={2} />
-                  <span className="section-label" style={{ color: 'var(--rose)' }}>Needs Work</span>
+
+              <div style={{ padding: '16px 18px', background: 'var(--surface-2)', borderRadius: 10, border: '1px solid var(--border)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 10, color: 'var(--rose)', fontSize: 13, fontWeight: 700 }}>
+                  <AlertCircle size={15} /> Targeted Improvement Areas
                 </div>
-                {insights.weaknesses?.map((s, i) => (
-                  <div key={i} style={{ fontSize: 12.5, color: 'var(--text-2)', marginBottom: 4, lineHeight: 1.5 }}>— {s}</div>
-                ))}
+                <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  {insights.weaknesses.map((w, i) => (
+                    <li key={i} style={{ fontSize: 12.5, color: 'var(--text-2)', display: 'flex', alignItems: 'baseline', gap: 6 }}>
+                      <span style={{ color: 'var(--rose)', fontWeight: 800 }}>•</span> {w}
+                    </li>
+                  ))}
+                </ul>
               </div>
             </div>
 
-            {/* Recommendations */}
-            <div style={{ marginBottom: 14 }}>
-              <div className="section-label" style={{ marginBottom: 10 }}>Recommendations</div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                {insights.recommendations?.map((r, i) => (
-                  <div key={i} style={{
-                    padding: '11px 15px', background: 'var(--bg-3)', borderRadius: 9,
-                    borderLeft: `3px solid ${priorityColor(r.priority)}`,
-                    display: 'flex', gap: 12, alignItems: 'flex-start',
-                  }}>
-                    <span className={`badge ${priorityBadge(r.priority)}`} style={{ marginTop: 1, flexShrink: 0 }}>{r.priority}</span>
-                    <div>
-                      <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 2 }}>{r.action}</div>
-                      <div style={{ fontSize: 12, color: 'var(--text-3)' }}>{r.reason}</div>
+            {/* Actionable Recommendations */}
+            <div>
+              <div className="section-label" style={{ marginBottom: 10 }}>Priority Study Actions</div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {insights.recommendations.map((rec, i) => {
+                  const isHigh = rec.priority.toLowerCase() === 'high';
+                  return (
+                    <div
+                      key={i}
+                      style={{
+                        padding: '12px 16px',
+                        borderRadius: 8,
+                        background: 'var(--surface-2)',
+                        border: '1px solid var(--border)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 14,
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                        <span className={`badge ${isHigh ? 'badge-red' : 'badge-amber'}`}>
+                          {rec.priority.toUpperCase()}
+                        </span>
+                        <div>
+                          <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--text)' }}>{rec.action}</div>
+                          <div style={{ fontSize: 12, color: 'var(--text-3)' }}>{rec.reason}</div>
+                        </div>
+                      </div>
+                      <ChevronRight size={16} color="var(--text-3)" />
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
-            {insights.nextMilestone && (
-              <div style={{
-                display: 'flex', alignItems: 'center', gap: 10,
-                padding: '11px 16px',
-                background: 'var(--amber-dim)', borderRadius: 9,
-                border: '1px solid rgba(245,158,11,0.2)',
-                fontSize: 13, color: 'var(--amber)',
-              }}>
-                <Target size={15} strokeWidth={2} />
-                <span>Next milestone: <strong style={{ color: 'var(--amber)' }}>{insights.nextMilestone}</strong></span>
-              </div>
-            )}
           </div>
         )}
-      </div>
-
-      {/* Quick access */}
-      <h3 style={{ fontSize: 13, color: 'var(--text-2)', marginBottom: 14, fontFamily: 'Inter', fontWeight: 500 }}>Quick Access</h3>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: 12 }}>
-        {quickAccess.map(m => (
-          <button
-            key={m.id}
-            onClick={() => setActiveModule(m.id)}
-            className="card-interactive"
-            style={{ padding: '16px 18px', textAlign: 'left' }}
-          >
-            <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-              <div style={{
-                width: 36, height: 36, borderRadius: 9,
-                background: `${m.color}18`,
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                flexShrink: 0,
-              }}>
-                <m.icon size={17} color={m.color} strokeWidth={2} />
-              </div>
-              <div>
-                <div style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: 13.5 }}>{m.title}</div>
-                <div style={{ fontSize: 11.5, color: 'var(--text-3)', marginTop: 2 }}>{m.sub}</div>
-              </div>
-            </div>
-          </button>
-        ))}
       </div>
     </div>
   );

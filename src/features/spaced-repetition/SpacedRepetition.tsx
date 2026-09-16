@@ -108,6 +108,24 @@ export default function SpacedRepetition() {
   const dueToday       = concepts.filter(c => new Date(c.nextReview) <= new Date());
   const currentConcept = dueToday[reviewIdx];
   const card           = currentConcept ? cardData[currentConcept.id] : null;
+
+  // Keyboard shortcut listener for active recall review
+  useEffect(() => {
+    if (view !== 'review' || !dueToday[reviewIdx]) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes((e.target as HTMLElement).tagName)) return;
+      if ((e.code === 'Space' || e.code === 'Enter') && !showAnswer) {
+        e.preventDefault();
+        setShowAnswer(true);
+      } else if (showAnswer && ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6'].includes(e.code)) {
+        e.preventDefault();
+        const score = parseInt(e.code.replace('Digit', '')) - 1; // 0 to 5
+        handleQuality(score);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [view, showAnswer, reviewIdx, dueToday, currentConcept]);
   const filtered       = filterSubject === 'All' ? concepts : concepts.filter(c => c.subject === filterSubject);
   const subjectGroups  = filtered.reduce((acc: Record<string, Concept[]>, c) => {
     acc[c.subject] = [...(acc[c.subject] || []), c]; return acc;
@@ -133,9 +151,9 @@ export default function SpacedRepetition() {
   };
 
   return (
-    <div style={{ padding: '32px', maxWidth: 1020, margin: '0 auto' }}>
+    <div style={{ padding: 'clamp(18px, 4vw, 32px) clamp(12px, 3vw, 24px)', maxWidth: 1020, margin: '0 auto' }}>
       {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 28 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 24, flexWrap: 'wrap', gap: 14 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <div style={{ width: 40, height: 40, borderRadius: 10, background: 'var(--accent-dim)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <BrainCircuit size={20} color="var(--accent-h)" strokeWidth={1.8} />
@@ -265,26 +283,84 @@ export default function SpacedRepetition() {
               </div>
 
               {!showAnswer ? (
-                <button className="btn btn-primary" style={{ width: '100%', justifyContent: 'center', marginTop: 14 }}
-                  onClick={() => setShowAnswer(true)}>
-                  Reveal Answer
+                <button
+                  className="btn btn-primary"
+                  style={{
+                    width: '100%',
+                    justifyContent: 'center',
+                    marginTop: 18,
+                    height: 48,
+                    fontSize: 14.5,
+                    fontWeight: 650,
+                    borderRadius: 12,
+                    boxShadow: '0 4px 20px rgba(99, 102, 241, 0.4)',
+                  }}
+                  onClick={() => setShowAnswer(true)}
+                >
+                  <span>Reveal Derivation &amp; Solution</span>
+                  <span style={{
+                    fontSize: 11,
+                    fontFamily: 'JetBrains Mono, monospace',
+                    padding: '2px 8px',
+                    borderRadius: 6,
+                    background: 'rgba(255, 255, 255, 0.2)',
+                    fontWeight: 600,
+                  }}>
+                    SPACE
+                  </span>
                 </button>
               ) : (
-                <div style={{ marginTop: 14 }}>
-                  <p style={{ fontSize: 12.5, color: 'var(--text-2)', textAlign: 'center', marginBottom: 12 }}>How well did you recall this?</p>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 8 }}>
-                    {QUALITY_OPTIONS.map(({ q, label, color }) => (
-                      <button key={q} onClick={() => handleQuality(q)}
+                <div style={{ marginTop: 18, animation: 'fadeUp 0.3s ease forwards' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                    <p style={{ fontSize: 13, color: 'var(--text-2)', fontWeight: 550 }}>
+                      Rate your cognitive recall (SuperMemo SM-2):
+                    </p>
+                    <span style={{ fontSize: 11, color: 'var(--text-3)', fontFamily: 'JetBrains Mono, monospace' }}>
+                      Press [1] - [6]
+                    </span>
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(90px, 1fr))', gap: 8 }}>
+                    {QUALITY_OPTIONS.map(({ q, label, color }, idx) => (
+                      <button
+                        key={q}
+                        onClick={() => handleQuality(q)}
                         style={{
-                          padding: '10px 4px', borderRadius: 9,
-                          border: `1px solid ${color}40`, background: `${color}15`,
-                          color, cursor: 'pointer', fontSize: 11, fontWeight: 700,
-                          fontFamily: 'Outfit, sans-serif', transition: 'all 0.15s', lineHeight: 1.5,
+                          padding: '12px 6px',
+                          borderRadius: 10,
+                          border: `1px solid ${color}40`,
+                          background: `${color}14`,
+                          color,
+                          cursor: 'pointer',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'center',
+                          gap: 4,
+                          transition: 'all 0.18s ease',
                         }}
-                        onMouseEnter={e => (e.currentTarget.style.background = `${color}28`)}
-                        onMouseLeave={e => (e.currentTarget.style.background = `${color}15`)}
+                        onMouseEnter={e => {
+                          e.currentTarget.style.background = `${color}28`;
+                          e.currentTarget.style.transform = 'translateY(-2px)';
+                          e.currentTarget.style.boxShadow = `0 4px 14px ${color}30`;
+                        }}
+                        onMouseLeave={e => {
+                          e.currentTarget.style.background = `${color}14`;
+                          e.currentTarget.style.transform = 'translateY(0)';
+                          e.currentTarget.style.boxShadow = 'none';
+                        }}
                       >
-                        {q}<br />{label}
+                        <span style={{
+                          fontSize: 10,
+                          fontFamily: 'JetBrains Mono, monospace',
+                          padding: '1px 5px',
+                          borderRadius: 4,
+                          background: `${color}25`,
+                          fontWeight: 700,
+                        }}>
+                          [{idx + 1}]
+                        </span>
+                        <span style={{ fontSize: 11.5, fontWeight: 700, fontFamily: 'Outfit, sans-serif' }}>
+                          {label}
+                        </span>
                       </button>
                     ))}
                   </div>
@@ -343,7 +419,7 @@ export default function SpacedRepetition() {
       {view === 'overview' && (
         <div>
           {/* Stats */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 24 }}>
+          <div className="resp-grid-4" style={{ gap: 12, marginBottom: 24 }}>
             {[
               { label: 'Total Concepts', value: concepts.length, color: 'var(--accent)', icon: BrainCircuit },
               { label: 'Due for Review', value: dueToday.length, color: 'var(--amber)', icon: Clock },
@@ -363,7 +439,7 @@ export default function SpacedRepetition() {
           </div>
 
           {/* Learning curve + upcoming */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 18, marginBottom: 20 }}>
+          <div className="resp-grid-2" style={{ gap: 18, marginBottom: 20 }}>
             <div className="card" style={{ padding: 22, display: 'flex', flexDirection: 'column' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 14 }}>
                 <BarChart2 size={15} color="var(--text-2)" strokeWidth={2} />
@@ -422,7 +498,7 @@ export default function SpacedRepetition() {
           </div>
 
           {/* New row: Subject Breakdown & Recent Accuracy */}
-          <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 18, marginBottom: 28 }}>
+          <div className="resp-grid-2" style={{ gap: 18, marginBottom: 28 }}>
             <div className="card" style={{ padding: 22 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 18 }}>
                 <BrainCircuit size={15} color="var(--text-2)" strokeWidth={2} />

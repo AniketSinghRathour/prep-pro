@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import {
   Brain, RotateCcw, Target, Calendar, Globe,
-  CheckCircle2, ArrowRight, BookOpen, Clock, Activity, AlertTriangle
+  CheckCircle2, ArrowRight, BookOpen, Clock, Activity, AlertTriangle, Sparkles
 } from 'lucide-react';
 
 export function FeatureShowcase({ onLaunchTool }: { onLaunchTool: (tool: string) => void }) {
@@ -16,50 +16,51 @@ export function FeatureShowcase({ onLaunchTool }: { onLaunchTool: (tool: string)
 
   return (
     <section id="demo" style={{
-      padding: '70px 20px 80px',
-      maxWidth: 1040,
+      padding: 'clamp(44px, 7vw, 76px) 16px clamp(48px, 8vw, 88px)',
+      maxWidth: 1060,
       margin: '0 auto',
       position: 'relative',
     }}>
       {/* Section Header */}
-      <div style={{ textAlign: 'center', marginBottom: 36 }}>
+      <div style={{ textAlign: 'center', marginBottom: 40 }}>
         <div style={{
           display: 'inline-flex',
           alignItems: 'center',
           gap: 8,
-          padding: '4px 12px',
-          borderRadius: 4,
-          background: 'rgba(255, 255, 255, 0.03)',
-          border: '1px solid rgba(255, 255, 255, 0.08)',
-          color: 'var(--text-2)',
+          padding: '4px 14px',
+          borderRadius: 99,
+          background: 'var(--surface-2)',
+          border: '1px solid var(--border)',
+          color: 'var(--accent-light)',
           fontSize: 11,
           fontFamily: 'JetBrains Mono, monospace',
           letterSpacing: '0.04em',
           marginBottom: 16,
+          fontWeight: 600,
         }}>
-          <span>[ WORKBENCH DEMO // 01 ]</span>
+          <span>[ WORKBENCH BENCHMARK // 01 ]</span>
         </div>
         <h2 style={{
           fontSize: 'clamp(28px, 4.5vw, 44px)',
           fontWeight: 800,
           letterSpacing: '-0.035em',
-          color: '#ffffff',
-          marginBottom: 12,
+          color: 'var(--text)',
+          marginBottom: 14,
         }}>
           Inspect Real Pipeline Performance.
         </h2>
-        <p style={{ color: 'var(--text-2)', fontSize: 15, maxWidth: 600, margin: '0 auto', lineHeight: 1.6 }}>
-          No marketing promises. Test vector similarity thresholds, examine SM-2 forgetting curves, and deconstruct authentic exam distractors.
+        <p style={{ color: 'var(--text-2)', fontSize: 15, maxWidth: 620, margin: '0 auto', lineHeight: 1.6 }}>
+          Zero marketing embellishment. Test vector similarity thresholds, examine SM-2 forgetting curves, and deconstruct authentic exam distractors.
         </p>
       </div>
 
-      {/* Monospace Segmented Tabs */}
+      {/* Segmented Tabs */}
       <div style={{
         display: 'flex',
         justifyContent: 'center',
-        gap: 6,
+        gap: 8,
         flexWrap: 'wrap',
-        marginBottom: 24,
+        marginBottom: 26,
       }}>
         {[
           { id: 'tutor', label: '01 // Vector Grounding', icon: Brain },
@@ -77,16 +78,17 @@ export function FeatureShowcase({ onLaunchTool }: { onLaunchTool: (tool: string)
                 display: 'flex',
                 alignItems: 'center',
                 gap: 8,
-                padding: '8px 14px',
-                borderRadius: 6,
-                fontSize: 12,
+                padding: '8px 16px',
+                borderRadius: 8,
+                fontSize: 12.5,
                 fontFamily: 'JetBrains Mono, monospace',
-                fontWeight: 500,
+                fontWeight: isActive ? 700 : 500,
                 cursor: 'pointer',
-                transition: 'all 0.15s ease',
-                background: isActive ? '#1c1c22' : 'rgba(255, 255, 255, 0.02)',
-                color: isActive ? '#ffffff' : 'var(--text-3)',
-                border: isActive ? '1px solid rgba(255, 255, 255, 0.18)' : '1px solid rgba(255, 255, 255, 0.06)',
+                transition: 'all 0.18s ease',
+                background: isActive ? 'var(--accent-dim)' : 'var(--surface-2)',
+                color: isActive ? 'var(--accent-light)' : 'var(--text-3)',
+                border: isActive ? '1px solid rgba(99, 102, 241, 0.35)' : '1px solid var(--border)',
+                boxShadow: isActive ? '0 2px 10px rgba(99,102,241,0.2)' : 'none',
               }}
             >
               <span>{tab.label}</span>
@@ -96,27 +98,28 @@ export function FeatureShowcase({ onLaunchTool }: { onLaunchTool: (tool: string)
       </div>
 
       {/* Main Interactive Display Box */}
-      <div style={{
-        borderRadius: 10,
-        background: '#0d0d10',
-        border: '1px solid rgba(255, 255, 255, 0.08)',
-        boxShadow: '0 20px 50px rgba(0, 0, 0, 0.6)',
-        overflow: 'hidden',
-      }}>
+      <div
+        className="glass-panel"
+        style={{
+          borderRadius: 'var(--radius-lg)',
+          overflow: 'hidden',
+          boxShadow: 'var(--shadow-lg)',
+        }}
+      >
         {/* Terminal Header */}
         <div style={{
-          padding: '10px 16px',
-          background: 'rgba(255, 255, 255, 0.02)',
-          borderBottom: '1px solid rgba(255, 255, 255, 0.06)',
+          padding: '12px 20px',
+          background: 'var(--surface-2)',
+          borderBottom: '1px solid var(--border)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
           fontFamily: 'JetBrains Mono, monospace',
-          fontSize: 11,
+          fontSize: 11.5,
           color: 'var(--text-3)',
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--emerald)' }} />
+            <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--emerald)', boxShadow: '0 0 6px var(--emerald)' }} />
             <span>telemetry // active-module: {activeTab}</span>
           </div>
           <button
@@ -124,62 +127,64 @@ export function FeatureShowcase({ onLaunchTool }: { onLaunchTool: (tool: string)
             style={{
               background: 'transparent',
               border: 'none',
-              color: 'var(--accent-h)',
+              color: 'var(--accent-light)',
               cursor: 'pointer',
               fontFamily: 'JetBrains Mono, monospace',
-              fontSize: 11,
+              fontSize: 11.5,
+              fontWeight: 600,
               display: 'flex',
               alignItems: 'center',
-              gap: 4,
+              gap: 5,
             }}
           >
             <span>LAUNCH THIS MODULE IN WORKSPACE</span>
-            <ArrowRight size={11} />
+            <ArrowRight size={13} />
           </button>
         </div>
 
         {/* Tab 1: AI Tutor Grounding vs Raw LLM */}
         {activeTab === 'tutor' && (
-          <div style={{ padding: '24px' }}>
+          <div style={{ padding: 'clamp(14px, 4vw, 26px)' }}>
             <div style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-              gap: 20,
+              gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+              gap: 16,
             }}>
               {/* Raw ChatGPT Column */}
               <div style={{
-                borderRadius: 8,
-                background: 'rgba(244, 63, 94, 0.03)',
-                border: '1px solid rgba(244, 63, 94, 0.15)',
-                padding: '16px',
+                borderRadius: 10,
+                background: 'var(--rose-dim)',
+                border: '1px solid rgba(244, 63, 94, 0.25)',
+                padding: '18px',
               }}>
                 <div style={{
                   fontFamily: 'JetBrains Mono, monospace',
-                  fontSize: 11,
+                  fontSize: 11.5,
                   color: 'var(--rose)',
-                  fontWeight: 600,
-                  marginBottom: 10,
+                  fontWeight: 700,
+                  marginBottom: 12,
                   display: 'flex',
                   alignItems: 'center',
                   gap: 6,
                 }}>
-                  <AlertTriangle size={13} />
+                  <AlertTriangle size={14} />
                   <span>GENERIC LLM (CHATGPT / CLAUDE UNGROUNDED)</span>
                 </div>
-                <div style={{ fontSize: 12.5, color: 'var(--text-2)', lineHeight: 1.6, marginBottom: 12 }}>
+                <div style={{ fontSize: 13, color: 'var(--text-2)', lineHeight: 1.6, marginBottom: 12 }}>
                   <strong>Prompt:</strong> &quot;What is the magnetic field at the center of an elliptical loop of semi-axes a and b?&quot;
                 </div>
                 <div style={{
-                  padding: '10px 12px',
-                  borderRadius: 6,
-                  background: 'rgba(0, 0, 0, 0.3)',
-                  fontSize: 12,
+                  padding: '12px 14px',
+                  borderRadius: 8,
+                  background: 'var(--bg-3)',
+                  border: '1px solid var(--border)',
+                  fontSize: 12.5,
                   fontFamily: 'JetBrains Mono, monospace',
                   color: 'var(--text-3)',
-                  lineHeight: 1.5,
+                  lineHeight: 1.55,
                 }}>
                   &quot;B = (μ₀ I) / (2√(ab)) ...&quot; <br />
-                  <span style={{ color: 'var(--rose)' }}>
+                  <span style={{ color: 'var(--rose)', fontWeight: 600 }}>
                     ❌ Critical Error: Hallucinates a simplified circular geometric mean formula. Fails to compute the complete elliptic integral E(k).
                   </span>
                 </div>
@@ -187,42 +192,43 @@ export function FeatureShowcase({ onLaunchTool }: { onLaunchTool: (tool: string)
 
               {/* PrepPro Grounded Column */}
               <div style={{
-                borderRadius: 8,
-                background: 'rgba(16, 185, 129, 0.03)',
-                border: '1px solid rgba(16, 185, 129, 0.2)',
-                padding: '16px',
+                borderRadius: 10,
+                background: 'var(--emerald-dim)',
+                border: '1px solid rgba(16, 185, 129, 0.3)',
+                padding: '18px',
               }}>
                 <div style={{
                   fontFamily: 'JetBrains Mono, monospace',
-                  fontSize: 11,
+                  fontSize: 11.5,
                   color: 'var(--emerald)',
-                  fontWeight: 600,
-                  marginBottom: 10,
+                  fontWeight: 700,
+                  marginBottom: 12,
                   display: 'flex',
                   alignItems: 'center',
                   gap: 6,
                 }}>
-                  <CheckCircle2 size={13} />
+                  <CheckCircle2 size={14} />
                   <span>PREPPRO VECTOR RAG PIPELINE</span>
                 </div>
-                <div style={{ fontSize: 12.5, color: 'var(--text-2)', lineHeight: 1.6, marginBottom: 12 }}>
+                <div style={{ fontSize: 13, color: 'var(--text-2)', lineHeight: 1.6, marginBottom: 12 }}>
                   <strong>Grounding:</strong> Irodov §3.226 + Biot-Savart Law differential integration over parametric ellipse x = a cos θ, y = b sin θ.
                 </div>
                 <div style={{
-                  padding: '10px 12px',
-                  borderRadius: 6,
-                  background: 'rgba(0, 0, 0, 0.3)',
-                  fontSize: 12,
+                  padding: '12px 14px',
+                  borderRadius: 8,
+                  background: 'var(--bg-3)',
+                  border: '1px solid var(--border)',
+                  fontSize: 12.5,
                   fontFamily: 'JetBrains Mono, monospace',
-                  color: '#ffffff',
-                  lineHeight: 1.5,
+                  color: 'var(--text)',
+                  lineHeight: 1.55,
                 }}>
                   dB = (μ₀ I / 4π) · (x dy - y dx) / (x² + y²)^(3/2)<br />
-                  <span style={{ color: 'var(--emerald)', fontWeight: 600 }}>
+                  <span style={{ color: 'var(--emerald)', fontWeight: 700 }}>
                     ✓ B = (μ₀ I / π b) · E(e) where e = √(1 - b²/a²)
                   </span>
-                  <div style={{ fontSize: 11, color: 'var(--text-3)', marginTop: 4 }}>
-                    Vector cosine match: 0.984 • 0 token drift
+                  <div style={{ fontSize: 11, color: 'var(--text-3)', marginTop: 5 }}>
+                    Vector cosine match: 0.984 • Zero token drift
                   </div>
                 </div>
               </div>
@@ -232,13 +238,13 @@ export function FeatureShowcase({ onLaunchTool }: { onLaunchTool: (tool: string)
 
         {/* Tab 2: Interactive SM-2 Ebbinghaus Simulator */}
         {activeTab === 'spaced' && (
-          <div style={{ padding: '24px' }}>
-            <div style={{ marginBottom: 18 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                <span style={{ fontSize: 13, color: 'var(--text)', fontWeight: 600 }}>
+          <div style={{ padding: 'clamp(14px, 4vw, 26px)' }}>
+            <div style={{ marginBottom: 20 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, flexWrap: 'wrap', gap: 6 }}>
+                <span style={{ fontSize: 13.5, color: 'var(--text)', fontWeight: 650 }}>
                   Simulate Days Elapsed Since First Learning:
                 </span>
-                <span style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 14, color: 'var(--sky)', fontWeight: 700 }}>
+                <span style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 15, color: 'var(--sky)', fontWeight: 800 }}>
                   Day {memoryDay} of 60
                 </span>
               </div>
@@ -252,47 +258,48 @@ export function FeatureShowcase({ onLaunchTool }: { onLaunchTool: (tool: string)
                   width: '100%',
                   accentColor: 'var(--sky)',
                   cursor: 'pointer',
+                  height: 6,
                 }}
               />
             </div>
 
             <div style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
               gap: 16,
             }}>
               {/* Passive Reading Card */}
               <div style={{
-                padding: '16px',
-                borderRadius: 8,
-                background: 'rgba(255, 255, 255, 0.02)',
-                border: '1px solid rgba(255, 255, 255, 0.06)',
+                padding: '18px',
+                borderRadius: 10,
+                background: 'var(--surface-2)',
+                border: '1px solid var(--border)',
               }}>
-                <div style={{ fontSize: 11, fontFamily: 'JetBrains Mono, monospace', color: 'var(--text-3)', marginBottom: 4 }}>
+                <div style={{ fontSize: 11.5, fontFamily: 'JetBrains Mono, monospace', color: 'var(--text-3)', marginBottom: 6, fontWeight: 600 }}>
                   PASSIVE READING RETENTION
                 </div>
-                <div style={{ fontSize: 32, fontWeight: 800, color: 'var(--rose)', fontFamily: 'JetBrains Mono, monospace' }}>
+                <div style={{ fontSize: 36, fontWeight: 900, color: 'var(--rose)', fontFamily: 'JetBrains Mono, monospace', lineHeight: 1.1 }}>
                   {passiveRetention}%
                 </div>
-                <div style={{ fontSize: 12, color: 'var(--text-3)', marginTop: 4 }}>
+                <div style={{ fontSize: 12.5, color: 'var(--text-3)', marginTop: 6, lineHeight: 1.5 }}>
                   Rapid exponential decay according to standard Ebbinghaus curve R = e^(-t/S).
                 </div>
               </div>
 
               {/* SM-2 Card */}
               <div style={{
-                padding: '16px',
-                borderRadius: 8,
-                background: 'rgba(56, 189, 248, 0.04)',
-                border: '1px solid rgba(56, 189, 248, 0.2)',
+                padding: '18px',
+                borderRadius: 10,
+                background: 'var(--sky-dim)',
+                border: '1px solid rgba(56, 189, 248, 0.25)',
               }}>
-                <div style={{ fontSize: 11, fontFamily: 'JetBrains Mono, monospace', color: 'var(--sky)', marginBottom: 4 }}>
+                <div style={{ fontSize: 11.5, fontFamily: 'JetBrains Mono, monospace', color: 'var(--sky)', marginBottom: 6, fontWeight: 700 }}>
                   PREPPRO SM-2 SYSTEMATIC RECALL
                 </div>
-                <div style={{ fontSize: 32, fontWeight: 800, color: 'var(--sky)', fontFamily: 'JetBrains Mono, monospace' }}>
+                <div style={{ fontSize: 36, fontWeight: 900, color: 'var(--sky)', fontFamily: 'JetBrains Mono, monospace', lineHeight: 1.1 }}>
                   {sm2Retention}%
                 </div>
-                <div style={{ fontSize: 12, color: 'var(--text-3)', marginTop: 4 }}>
+                <div style={{ fontSize: 12.5, color: 'var(--text-2)', marginTop: 6, lineHeight: 1.5 }}>
                   Restabilized via micro-intervals (+1d, +6d, +16d, +35d). Retention stays above 88%.
                 </div>
               </div>
@@ -302,27 +309,27 @@ export function FeatureShowcase({ onLaunchTool }: { onLaunchTool: (tool: string)
 
         {/* Tab 3: PYQ Trap Deconstructor */}
         {activeTab === 'practice' && (
-          <div style={{ padding: '24px' }}>
+          <div style={{ padding: 'clamp(14px, 4vw, 26px)' }}>
             <div style={{
-              padding: '14px 16px',
-              borderRadius: 8,
-              background: 'rgba(255, 255, 255, 0.02)',
-              border: '1px solid rgba(255, 255, 255, 0.06)',
-              marginBottom: 16,
+              padding: '16px 18px',
+              borderRadius: 10,
+              background: 'var(--surface-2)',
+              border: '1px solid var(--border)',
+              marginBottom: 18,
             }}>
-              <div style={{ fontSize: 11, fontFamily: 'JetBrains Mono, monospace', color: 'var(--accent-h)', marginBottom: 4 }}>
+              <div style={{ fontSize: 11, fontFamily: 'JetBrains Mono, monospace', color: 'var(--accent-light)', marginBottom: 6, fontWeight: 700 }}>
                 JEE ADVANCED 2023 // ELECTROSTATICS
               </div>
-              <div style={{ fontSize: 13.5, color: '#ffffff', fontWeight: 500 }}>
+              <div style={{ fontSize: 14, color: 'var(--text)', fontWeight: 600, lineHeight: 1.5 }}>
                 A solid conducting sphere of radius R has charge Q. A point charge q is placed at distance d &gt; R from its center. What is the total electrostatic force on charge q?
               </div>
             </div>
 
-            <div style={{ fontSize: 12, color: 'var(--text-3)', marginBottom: 8 }}>
+            <div style={{ fontSize: 12.5, color: 'var(--text-3)', marginBottom: 10, fontWeight: 550 }}>
               Click any option to inspect its mathematical derivation:
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 8, marginBottom: 14 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 10, marginBottom: 16 }}>
               {[
                 { id: 'A', text: 'F = (1/4πε₀) (Qq / d²)', trap: 'TRAP: Treats conducting sphere as an ungrounded point mass, ignoring surface charge polarization induction.' },
                 { id: 'B', text: 'F = 0', trap: 'TRAP: Confuses interior electrostatic shielding (E_in = 0) with external Coulombic force.' },
@@ -335,19 +342,20 @@ export function FeatureShowcase({ onLaunchTool }: { onLaunchTool: (tool: string)
                     key={opt.id}
                     onClick={() => setSelectedOption(opt.id)}
                     style={{
-                      padding: '10px 12px',
-                      borderRadius: 6,
+                      padding: '12px 14px',
+                      borderRadius: 8,
                       border: isSelected
                         ? (opt.isCorrect ? '1px solid var(--emerald)' : '1px solid var(--rose)')
-                        : '1px solid rgba(255, 255, 255, 0.08)',
+                        : '1px solid var(--border)',
                       background: isSelected
-                        ? (opt.isCorrect ? 'rgba(16, 185, 129, 0.08)' : 'rgba(244, 63, 94, 0.08)')
-                        : 'rgba(255, 255, 255, 0.02)',
+                        ? (opt.isCorrect ? 'var(--emerald-dim)' : 'var(--rose-dim)')
+                        : 'var(--surface-2)',
                       textAlign: 'left',
                       cursor: 'pointer',
                       fontSize: 12,
                       fontFamily: 'JetBrains Mono, monospace',
-                      color: isSelected ? '#ffffff' : 'var(--text-2)',
+                      color: isSelected ? 'var(--text)' : 'var(--text-2)',
+                      transition: 'all 0.18s ease',
                     }}
                   >
                     <strong>({opt.id})</strong> {opt.text}
@@ -358,13 +366,14 @@ export function FeatureShowcase({ onLaunchTool }: { onLaunchTool: (tool: string)
 
             {selectedOption && (
               <div style={{
-                padding: '12px 14px',
-                borderRadius: 6,
-                background: selectedOption === 'C' ? 'rgba(16, 185, 129, 0.06)' : 'rgba(244, 63, 94, 0.06)',
-                border: selectedOption === 'C' ? '1px solid rgba(16, 185, 129, 0.25)' : '1px solid rgba(244, 63, 94, 0.25)',
-                fontSize: 12,
+                padding: '14px 16px',
+                borderRadius: 8,
+                background: selectedOption === 'C' ? 'var(--emerald-dim)' : 'var(--rose-dim)',
+                border: selectedOption === 'C' ? '1px solid rgba(16, 185, 129, 0.3)' : '1px solid rgba(244, 63, 94, 0.3)',
+                fontSize: 12.5,
                 fontFamily: 'JetBrains Mono, monospace',
                 color: selectedOption === 'C' ? 'var(--emerald)' : 'var(--rose)',
+                lineHeight: 1.5,
               }}>
                 {selectedOption === 'C'
                   ? '✓ CORRECT: Method of image charges yields an image charge q′ = -q(R/d) at distance d′ = R²/d from the center, plus uniform charge Q - q′ on the surface.'
@@ -382,25 +391,25 @@ export function FeatureShowcase({ onLaunchTool }: { onLaunchTool: (tool: string)
 
         {/* Tab 4: Adaptive Allocation */}
         {activeTab === 'planner' && (
-          <div style={{ padding: '24px' }}>
-            <div style={{ fontSize: 12, fontFamily: 'JetBrains Mono, monospace', color: 'var(--text-3)', marginBottom: 12 }}>
+          <div style={{ padding: 'clamp(14px, 4vw, 26px)' }}>
+            <div style={{ fontSize: 11.5, fontFamily: 'JetBrains Mono, monospace', color: 'var(--text-3)', marginBottom: 14, fontWeight: 700 }}>
               HIGH-YIELD WEIGHT MATRIX (JEE ADVANCED 10-YEAR DISTRIBUTIONS)
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 12 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
               {[
-                { subject: 'Physics', yield: 'Rotational + Thermo', weight: '38% Marks', pace: '2.5 hrs/day' },
-                { subject: 'Chemistry', yield: 'Coordination + Organic Mechanisms', weight: '42% Marks', pace: '2.0 hrs/day' },
-                { subject: 'Mathematics', yield: 'Definite Integrals + Vectors/3D', weight: '40% Marks', pace: '3.0 hrs/day' },
+                { subject: 'Physics', yield: 'Rotational Dynamics + Thermo', weight: '38% Marks', pace: '2.5 hrs/day', color: 'var(--accent-light)' },
+                { subject: 'Chemistry', yield: 'Coordination + Organic Mechanisms', weight: '42% Marks', pace: '2.0 hrs/day', color: 'var(--emerald)' },
+                { subject: 'Mathematics', yield: 'Definite Integrals + Vectors/3D', weight: '40% Marks', pace: '3.0 hrs/day', color: 'var(--amber)' },
               ].map(item => (
                 <div key={item.subject} style={{
-                  padding: '14px',
-                  borderRadius: 6,
-                  background: 'rgba(255, 255, 255, 0.02)',
-                  border: '1px solid rgba(255, 255, 255, 0.06)',
+                  padding: '16px',
+                  borderRadius: 8,
+                  background: 'var(--surface-2)',
+                  border: '1px solid var(--border)',
                 }}>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: '#ffffff' }}>{item.subject}</div>
-                  <div style={{ fontSize: 11.5, color: 'var(--text-3)', margin: '4px 0' }}>Focus: {item.yield}</div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontFamily: 'JetBrains Mono, monospace', color: 'var(--accent-h)' }}>
+                  <div style={{ fontSize: 14, fontWeight: 750, color: 'var(--text)' }}>{item.subject}</div>
+                  <div style={{ fontSize: 12, color: 'var(--text-3)', margin: '6px 0' }}>Focus: {item.yield}</div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, fontFamily: 'JetBrains Mono, monospace', color: item.color, fontWeight: 700 }}>
                     <span>{item.weight}</span>
                     <span>{item.pace}</span>
                   </div>
@@ -412,18 +421,18 @@ export function FeatureShowcase({ onLaunchTool }: { onLaunchTool: (tool: string)
 
         {/* Tab 5: Neural Auto-Dub */}
         {activeTab === 'dub' && (
-          <div style={{ padding: '24px' }}>
-            <div style={{ fontSize: 12, fontFamily: 'JetBrains Mono, monospace', color: 'var(--text-3)', marginBottom: 12 }}>
-              MULTILINGUAL LECTURE DIGEST (ELEVENLABS + WHISPER TURBO)
+          <div style={{ padding: 'clamp(14px, 4vw, 26px)' }}>
+            <div style={{ fontSize: 11.5, fontFamily: 'JetBrains Mono, monospace', color: 'var(--text-3)', marginBottom: 14, fontWeight: 700 }}>
+              MULTILINGUAL LECTURE DIGEST (INDIC SPEECH ENGINE)
             </div>
             <div style={{
-              padding: '16px',
-              borderRadius: 8,
-              background: 'rgba(255, 255, 255, 0.02)',
-              border: '1px solid rgba(255, 255, 255, 0.06)',
-              fontSize: 12.5,
+              padding: '18px',
+              borderRadius: 10,
+              background: 'var(--surface-2)',
+              border: '1px solid var(--border)',
+              fontSize: 13,
               color: 'var(--text-2)',
-              lineHeight: 1.6,
+              lineHeight: 1.65,
             }}>
               Convert complex English/Hindi lecture videos into clear regional translations (Hindi, Telugu, Tamil, Marathi, Bengali) while preserving technical scientific terms (e.g., &quot;Eigenvalues&quot;, &quot;Markovnikov rule&quot;, &quot;Hamiltonian&quot; remain untranslated).
             </div>

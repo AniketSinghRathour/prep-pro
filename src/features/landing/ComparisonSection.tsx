@@ -1,5 +1,5 @@
 'use client';
-import { Check, X, ShieldAlert } from 'lucide-react';
+import { Check, X, ShieldAlert, Sparkles } from 'lucide-react';
 
 export function ComparisonSection() {
   const rows = [
@@ -17,8 +17,8 @@ export function ComparisonSection() {
     },
     {
       feature: 'Memory Retention Algorithm',
-      preppro: 'Algorithmic SuperMemo SM-2 interval expansion (1d, 6d, 16d, 35d) based on performance',
-      chatbots: 'No retention curve. Pure conversational chat without scheduled recall',
+      preppro: 'Algorithmic SuperMemo SM-2 interval expansion (1d, 6d, 16d, 35d) based on recall quality',
+      chatbots: 'No retention curve. Pure conversational chat without scheduled spaced repetition',
       legacy: 'Manual revision schedules or static non-adaptive flashcard decks',
     },
     {
@@ -37,8 +37,8 @@ export function ComparisonSection() {
 
   return (
     <section id="comparison" style={{
-      padding: '70px 20px 80px',
-      maxWidth: 1040,
+      padding: 'clamp(44px, 7vw, 76px) 16px clamp(48px, 8vw, 88px)',
+      maxWidth: 1060,
       margin: '0 auto',
     }}>
       <div style={{ textAlign: 'center', marginBottom: 40 }}>
@@ -46,15 +46,16 @@ export function ComparisonSection() {
           display: 'inline-flex',
           alignItems: 'center',
           gap: 8,
-          padding: '4px 12px',
-          borderRadius: 4,
-          background: 'rgba(255, 255, 255, 0.03)',
-          border: '1px solid rgba(255, 255, 255, 0.08)',
-          color: 'var(--text-2)',
+          padding: '4px 14px',
+          borderRadius: 99,
+          background: 'var(--surface-2)',
+          border: '1px solid var(--border)',
+          color: 'var(--accent-light)',
           fontSize: 11,
           fontFamily: 'JetBrains Mono, monospace',
           letterSpacing: '0.04em',
           marginBottom: 16,
+          fontWeight: 600,
         }}>
           <span>[ BENCHMARK AUDIT // 02 ]</span>
         </div>
@@ -62,74 +63,76 @@ export function ComparisonSection() {
           fontSize: 'clamp(28px, 4.5vw, 44px)',
           fontWeight: 800,
           letterSpacing: '-0.035em',
-          color: '#ffffff',
-          marginBottom: 12,
+          color: 'var(--text)',
+          marginBottom: 14,
         }}>
           Architectural Differentiation.
         </h2>
-        <p style={{ color: 'var(--text-2)', fontSize: 15, maxWidth: 600, margin: '0 auto', lineHeight: 1.6 }}>
+        <p style={{ color: 'var(--text-2)', fontSize: 15, maxWidth: 620, margin: '0 auto', lineHeight: 1.6 }}>
           Why generic chat interfaces fail competitive exam candidates, and how PrepPro solves it.
         </p>
       </div>
 
       {/* Table Container */}
-      <div style={{
-        borderRadius: 10,
-        background: '#0d0d10',
-        border: '1px solid rgba(255, 255, 255, 0.08)',
-        overflow: 'hidden',
-        boxShadow: '0 20px 50px rgba(0, 0, 0, 0.6)',
-      }}>
+      <div
+        className="glass-panel"
+        style={{
+          borderRadius: 'var(--radius-lg)',
+          overflow: 'hidden',
+          boxShadow: 'var(--shadow-lg)',
+        }}
+      >
         <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: 680 }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: 700 }}>
             <thead>
               <tr style={{
-                background: 'rgba(255, 255, 255, 0.02)',
-                borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+                background: 'var(--surface-2)',
+                borderBottom: '1px solid var(--border)',
                 fontFamily: 'JetBrains Mono, monospace',
-                fontSize: 11,
+                fontSize: 11.5,
                 color: 'var(--text-3)',
                 letterSpacing: '0.04em',
               }}>
-                <th style={{ padding: '14px 18px', width: '22%' }}>CRITERIA</th>
-                <th style={{ padding: '14px 18px', width: '34%', color: 'var(--accent-h)', background: 'rgba(109, 94, 245, 0.04)' }}>
+                <th style={{ padding: '16px 20px', width: '22%' }}>CRITERIA</th>
+                <th style={{ padding: '16px 20px', width: '34%', color: 'var(--accent-light)', background: 'var(--accent-dim)' }}>
                   PREPPRO (GROUNDED ENGINE)
                 </th>
-                <th style={{ padding: '14px 18px', width: '22%' }}>GENERIC LLMS (GPT-4o)</th>
-                <th style={{ padding: '14px 18px', width: '22%' }}>LEGACY TEST SERIES</th>
+                <th style={{ padding: '16px 20px', width: '22%' }}>GENERIC LLMS (GPT-4o)</th>
+                <th style={{ padding: '16px 20px', width: '22%' }}>LEGACY TEST SERIES</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((r, i) => (
                 <tr key={r.feature} style={{
-                  borderBottom: i === rows.length - 1 ? 'none' : '1px solid rgba(255, 255, 255, 0.05)',
-                  fontSize: 12.5,
-                  lineHeight: 1.5,
+                  borderBottom: i === rows.length - 1 ? 'none' : '1px solid var(--border)',
+                  fontSize: 13,
+                  lineHeight: 1.55,
                 }}>
-                  <td style={{ padding: '16px 18px', fontWeight: 600, color: 'var(--text)' }}>
+                  <td style={{ padding: '18px 20px', fontWeight: 650, color: 'var(--text)' }}>
                     {r.feature}
                   </td>
                   <td style={{
-                    padding: '16px 18px',
-                    color: '#ffffff',
-                    background: 'rgba(109, 94, 245, 0.03)',
-                    borderLeft: '1px solid rgba(109, 94, 245, 0.12)',
-                    borderRight: '1px solid rgba(109, 94, 245, 0.12)',
+                    padding: '18px 20px',
+                    color: 'var(--text)',
+                    background: 'var(--accent-dim)',
+                    borderLeft: '1px solid rgba(99, 102, 241, 0.2)',
+                    borderRight: '1px solid rgba(99, 102, 241, 0.2)',
+                    fontWeight: 500,
                   }}>
-                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-                      <Check size={14} color="var(--emerald)" style={{ flexShrink: 0, marginTop: 3 }} />
+                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+                      <Check size={16} color="var(--emerald)" style={{ flexShrink: 0, marginTop: 2 }} strokeWidth={2.5} />
                       <span>{r.preppro}</span>
                     </div>
                   </td>
-                  <td style={{ padding: '16px 18px', color: 'var(--text-3)' }}>
-                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-                      <X size={14} color="var(--rose)" style={{ flexShrink: 0, marginTop: 3 }} />
+                  <td style={{ padding: '18px 20px', color: 'var(--text-3)' }}>
+                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+                      <X size={16} color="var(--rose)" style={{ flexShrink: 0, marginTop: 2 }} strokeWidth={2} />
                       <span>{r.chatbots}</span>
                     </div>
                   </td>
-                  <td style={{ padding: '16px 18px', color: 'var(--text-3)' }}>
-                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-                      <ShieldAlert size={14} color="var(--amber)" style={{ flexShrink: 0, marginTop: 3 }} />
+                  <td style={{ padding: '18px 20px', color: 'var(--text-3)' }}>
+                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+                      <ShieldAlert size={16} color="var(--amber)" style={{ flexShrink: 0, marginTop: 2 }} strokeWidth={2} />
                       <span>{r.legacy}</span>
                     </div>
                   </td>

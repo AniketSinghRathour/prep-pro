@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { ArrowRight, Terminal, CheckCircle2, AlertTriangle, RotateCcw, Cpu, Database } from 'lucide-react';
+import { ArrowRight, Terminal, CheckCircle2, AlertTriangle, RotateCcw, Cpu, Database, Sparkles, BookOpen, Layers } from 'lucide-react';
 import { GoogleIcon } from './Navbar';
 import { Show, SignUpButton } from '@clerk/nextjs';
 
@@ -45,9 +45,9 @@ const SAMPLE_QUERIES: SampleQuery[] = [
     },
     derivation: {
       steps: [
-        { label: 'Step 1: Differentiate with respect to x', math: 'd/dx (v²) = d/dx [4(x - 2)]  ⟹  2v (dv/dx) = 4' },
-        { label: 'Step 2: Recognize acceleration relation', math: 'a = v (dv/dx)  ⟹  2a = 4  ⟹  a = 2 m/s² (Constant)' },
-        { label: 'Step 3: Establish validity boundary', math: 'Since v² ≥ 0, 4(x - 2) ≥ 0  ⟹  Motion exists only for x ≥ 2 m' },
+        { label: 'Step 1: Differentiate implicitly with respect to x', math: 'd/dx (v²) = d/dx [4(x - 2)]  ⟹  2v (dv/dx) = 4' },
+        { label: 'Step 2: Recognize acceleration relation a = v(dv/dx)', math: 'a = v (dv/dx)  ⟹  2a = 4  ⟹  a = 2 m/s² (Constant)' },
+        { label: 'Step 3: Establish physical validity boundary', math: 'Since v² ≥ 0, 4(x - 2) ≥ 0  ⟹  Motion exists only for x ≥ 2 m' },
       ],
       finalAnswer: 'a = 2 m/s² (Constant rectilinear acceleration for x ≥ 2 m)',
       trapWarning: 'Common trap: Assuming variable acceleration because v depends on x. Differentiating implicitly reveals a is strictly constant.',
@@ -103,7 +103,6 @@ const SAMPLE_QUERIES: SampleQuery[] = [
 export function HeroSection({ onEnterApp }: HeroSectionProps) {
   const [selectedQuery, setSelectedQuery] = useState<SampleQuery>(SAMPLE_QUERIES[0]);
   const [simulatedInterval, setSimulatedInterval] = useState<string>(SAMPLE_QUERIES[0].sm2.interval);
-  const [activeTab, setActiveTab] = useState<'derivation' | 'telemetry'>('derivation');
 
   const hasClerk = Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
 
@@ -115,108 +114,100 @@ export function HeroSection({ onEnterApp }: HeroSectionProps) {
   return (
     <section style={{
       position: 'relative',
-      padding: '64px 20px 80px',
+      padding: 'clamp(44px, 7vw, 72px) 16px clamp(48px, 8vw, 88px)',
       display: 'flex',
       flexDirection: 'column',
       alignItems: 'center',
       textAlign: 'center',
       overflow: 'hidden',
     }}>
-      {/* Subtle fine technical grid overlay (non-distracting hairline dots) */}
+      {/* Ambient Top Light Beam */}
       <div style={{
         position: 'absolute',
-        inset: 0,
-        backgroundImage: 'radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px)',
-        backgroundSize: '32px 32px',
-        pointerEvents: 'none',
-        zIndex: 0,
-        maskImage: 'radial-gradient(ellipse 80% 60% at 50% 30%, black 40%, transparent 85%)',
-        WebkitMaskImage: 'radial-gradient(ellipse 80% 60% at 50% 30%, black 40%, transparent 85%)',
-      }} />
-
-      {/* Selective, restrained ambient light beam right behind the headline and console */}
-      <div style={{
-        position: 'absolute',
-        top: 40,
+        top: 0,
         left: '50%',
         transform: 'translateX(-50%)',
-        width: 640,
-        height: 280,
-        background: 'radial-gradient(ellipse 520px 220px at 50% 30%, rgba(109, 94, 245, 0.16) 0%, rgba(109, 94, 245, 0.02) 65%, transparent 80%)',
+        width: 800,
+        height: 380,
+        background: 'radial-gradient(ellipse 600px 240px at 50% 10%, rgba(99, 102, 241, 0.18) 0%, rgba(139, 92, 246, 0.05) 55%, transparent 75%)',
         pointerEvents: 'none',
         zIndex: 0,
       }} />
 
       {/* Main Content */}
-      <div style={{ position: 'relative', zIndex: 1, maxWidth: 960, width: '100%', margin: '0 auto' }}>
+      <div style={{ position: 'relative', zIndex: 1, maxWidth: 1040, width: '100%', margin: '0 auto' }}>
         
-        {/* Monospace System Telemetry Pill */}
+        {/* Telemetry Pill */}
         <div style={{
           display: 'inline-flex',
           alignItems: 'center',
-          gap: 10,
-          padding: '5px 14px',
-          borderRadius: 6,
-          background: 'rgba(255, 255, 255, 0.03)',
-          border: '1px solid rgba(255, 255, 255, 0.08)',
+          justifyContent: 'center',
+          gap: 8,
+          padding: '6px 14px',
+          borderRadius: 99,
+          background: 'var(--surface-2)',
+          border: '1px solid var(--border)',
           fontFamily: 'JetBrains Mono, monospace',
           fontSize: 11,
           color: 'var(--text-2)',
           marginBottom: 24,
-          letterSpacing: '0.04em',
+          letterSpacing: '0.02em',
+          boxShadow: 'var(--shadow-sm)',
+          flexWrap: 'wrap',
+          maxWidth: '100%',
         }}>
           <span style={{
             display: 'inline-block',
-            width: 6,
-            height: 6,
+            width: 7,
+            height: 7,
             borderRadius: '50%',
             background: 'var(--emerald)',
             boxShadow: '0 0 8px var(--emerald)',
           }} />
-          <span>NEON PGVECTOR // 768-DIM HNSW</span>
-          <span style={{ color: 'var(--text-3)' }}>•</span>
+          <span>NEON PGVECTOR // 768d</span>
+          <span style={{ color: 'var(--border-2)' }}>•</span>
           <span>LANGGRAPH MEMORY</span>
-          <span style={{ color: 'var(--text-3)' }}>•</span>
-          <span style={{ color: 'var(--accent-h)' }}>JEE &amp; NEET 2026</span>
+          <span style={{ color: 'var(--border-2)' }}>•</span>
+          <span style={{ color: 'var(--accent-light)', fontWeight: 600 }}>JEE &amp; NEET 2026</span>
         </div>
 
-        {/* Master Headline (Centered, Razor Sharp) */}
+        {/* Master Headline */}
         <h1 style={{
-          fontSize: 'clamp(38px, 6.5vw, 68px)',
+          fontSize: 'clamp(36px, 6vw, 64px)',
           fontWeight: 800,
-          lineHeight: 1.08,
+          lineHeight: 1.1,
           letterSpacing: '-0.04em',
-          color: '#ffffff',
-          marginBottom: 20,
+          marginBottom: 22,
         }}>
-          The Precision Study Engine. <br />
-          <span style={{ color: 'var(--text-2)', fontWeight: 700 }}>
-            Engineered for Severe Exams.
+          The Precision Exam Engine. <br />
+          <span className="text-gradient">
+            Engineered for Severe Competitive Ranks.
           </span>
         </h1>
 
         {/* Subtitle */}
         <p style={{
-          fontSize: 'clamp(15px, 2vw, 17.5px)',
+          fontSize: 'clamp(15px, 1.8vw, 17.5px)',
           lineHeight: 1.65,
           color: 'var(--text-2)',
-          maxWidth: 680,
-          margin: '0 auto 34px',
+          maxWidth: 700,
+          margin: '0 auto 36px',
           fontWeight: 400,
         }}>
-          Generic LLMs hallucinate formulas and forget your weaknesses. PrepPro combines 
-          <strong> textbook-grounded vector search</strong>, <strong>verified calculus derivations</strong>, 
-          and <strong>SuperMemo SM-2 interval scheduling</strong>.
+          Generic LLMs hallucinate formulas and forget your weaknesses. PrepPro couples{' '}
+          <strong style={{ color: 'var(--text)' }}>textbook-grounded vector retrieval</strong>,{' '}
+          <strong style={{ color: 'var(--text)' }}>verified calculus derivations</strong>, and{' '}
+          <strong style={{ color: 'var(--text)' }}>SuperMemo SM-2 interval expansion</strong>.
         </p>
 
         {/* Action CTAs */}
         <div style={{
           display: 'flex',
-          gap: 12,
+          gap: 14,
           justifyContent: 'center',
           alignItems: 'center',
           flexWrap: 'wrap',
-          marginBottom: 52,
+          marginBottom: 56,
         }}>
           {hasClerk ? (
             <>
@@ -225,20 +216,15 @@ export function HeroSection({ onEnterApp }: HeroSectionProps) {
                   <button
                     className="btn btn-primary"
                     style={{
-                      height: 44,
-                      padding: '0 22px',
-                      fontSize: 14,
-                      fontWeight: 600,
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 8,
-                      borderRadius: 8,
-                      background: 'var(--accent)',
-                      boxShadow: '0 4px 16px rgba(109, 94, 245, 0.35)',
+                      height: 48,
+                      padding: '0 26px',
+                      fontSize: 14.5,
+                      fontWeight: 650,
+                      borderRadius: 10,
                     }}
                   >
                     <span>Start Preparing Free</span>
-                    <ArrowRight size={15} />
+                    <ArrowRight size={16} />
                   </button>
                 </SignUpButton>
               </Show>
@@ -247,20 +233,15 @@ export function HeroSection({ onEnterApp }: HeroSectionProps) {
                   onClick={onEnterApp}
                   className="btn btn-primary"
                   style={{
-                    height: 44,
-                    padding: '0 22px',
-                    fontSize: 14,
-                    fontWeight: 600,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 8,
-                    borderRadius: 8,
-                    background: 'var(--accent)',
-                    boxShadow: '0 4px 16px rgba(109, 94, 245, 0.35)',
+                    height: 48,
+                    padding: '0 26px',
+                    fontSize: 14.5,
+                    fontWeight: 650,
+                    borderRadius: 10,
                   }}
                 >
                   <span>Launch Workspace</span>
-                  <ArrowRight size={15} />
+                  <ArrowRight size={16} />
                 </button>
               </Show>
             </>
@@ -269,22 +250,16 @@ export function HeroSection({ onEnterApp }: HeroSectionProps) {
               href="/sign-in"
               className="btn btn-primary"
               style={{
-                height: 44,
-                padding: '0 22px',
-                fontSize: 14,
-                fontWeight: 600,
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-                borderRadius: 8,
-                background: 'var(--accent)',
-                boxShadow: '0 4px 16px rgba(109, 94, 245, 0.35)',
-                textDecoration: 'none',
+                height: 48,
+                padding: '0 26px',
+                fontSize: 14.5,
+                fontWeight: 650,
+                borderRadius: 10,
                 color: '#ffffff',
               }}
             >
               <span>Start Preparing Free</span>
-              <ArrowRight size={15} />
+              <ArrowRight size={16} />
             </a>
           )}
 
@@ -292,66 +267,64 @@ export function HeroSection({ onEnterApp }: HeroSectionProps) {
             href="#live-engine"
             className="btn btn-secondary"
             style={{
-              height: 44,
-              padding: '0 18px',
-              fontSize: 13.5,
-              fontWeight: 500,
-              borderRadius: 8,
-              border: '1px solid rgba(255, 255, 255, 0.12)',
-              background: 'rgba(255, 255, 255, 0.03)',
+              height: 48,
+              padding: '0 20px',
+              fontSize: 14,
+              fontWeight: 550,
+              borderRadius: 10,
               display: 'flex',
               alignItems: 'center',
               gap: 8,
-              color: 'var(--text)',
-              textDecoration: 'none',
             }}
           >
-            <Terminal size={14} color="var(--text-2)" />
+            <Terminal size={15} color="var(--text-2)" />
             <span>Inspect Live Retrieval Console</span>
           </a>
         </div>
 
         {/* ========================================================
-            THE CENTERPIECE: Real Interactive Vector Engine Console
-            (Strictly zero images/illustrations. Pure tactile code/math UI)
+            THE CENTERPIECE: Live Interactive Vector Engine Console
             ======================================================== */}
-        <div id="live-engine" style={{
-          borderRadius: 12,
-          border: '1px solid rgba(255, 255, 255, 0.10)',
-          background: '#0d0d10',
-          boxShadow: '0 24px 64px -12px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.04)',
-          overflow: 'hidden',
-          textAlign: 'left',
-        }}>
+        <div
+          id="live-engine"
+          className="glass-panel"
+          style={{
+            borderRadius: 'var(--radius-lg)',
+            overflow: 'hidden',
+            textAlign: 'left',
+            boxShadow: 'var(--shadow-lg)',
+          }}
+        >
           {/* Console Header Bar */}
           <div style={{
-            padding: '10px 16px',
-            background: 'rgba(255, 255, 255, 0.02)',
-            borderBottom: '1px solid rgba(255, 255, 255, 0.07)',
+            padding: '12px 20px',
+            background: 'var(--surface-2)',
+            borderBottom: '1px solid var(--border)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
             flexWrap: 'wrap',
             gap: 12,
           }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <div style={{ display: 'flex', gap: 6 }}>
-                <span style={{ width: 10, height: 10, borderRadius: '50%', background: '#ff5f56', opacity: 0.8 }} />
-                <span style={{ width: 10, height: 10, borderRadius: '50%', background: '#ffbd2e', opacity: 0.8 }} />
-                <span style={{ width: 10, height: 10, borderRadius: '50%', background: '#27c93f', opacity: 0.8 }} />
+                <span style={{ width: 10, height: 10, borderRadius: '50%', background: '#ff5f56', opacity: 0.85 }} />
+                <span style={{ width: 10, height: 10, borderRadius: '50%', background: '#ffbd2e', opacity: 0.85 }} />
+                <span style={{ width: 10, height: 10, borderRadius: '50%', background: '#27c93f', opacity: 0.85 }} />
               </div>
               <span style={{
                 fontFamily: 'JetBrains Mono, monospace',
-                fontSize: 11.5,
-                color: 'var(--text-3)',
-                marginLeft: 8,
+                fontSize: 12,
+                color: 'var(--text-2)',
+                marginLeft: 6,
+                fontWeight: 500,
               }}>
                 engine/retrieval-telemetry.ts
               </span>
             </div>
 
-            {/* Quick Query Pickers */}
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            {/* Subject Tabs */}
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               {SAMPLE_QUERIES.map(q => {
                 const isSelected = selectedQuery.id === q.id;
                 return (
@@ -360,14 +333,15 @@ export function HeroSection({ onEnterApp }: HeroSectionProps) {
                     onClick={() => handleSelectQuery(q)}
                     style={{
                       fontFamily: 'JetBrains Mono, monospace',
-                      fontSize: 11,
-                      padding: '4px 10px',
-                      borderRadius: 4,
-                      border: isSelected ? '1px solid var(--accent)' : '1px solid rgba(255, 255, 255, 0.06)',
-                      background: isSelected ? 'rgba(109, 94, 245, 0.16)' : 'rgba(255, 255, 255, 0.02)',
-                      color: isSelected ? 'var(--accent-h)' : 'var(--text-3)',
+                      fontSize: 11.5,
+                      padding: '5px 12px',
+                      borderRadius: 6,
+                      border: isSelected ? '1px solid var(--accent)' : '1px solid var(--border)',
+                      background: isSelected ? 'var(--accent-dim)' : 'var(--surface)',
+                      color: isSelected ? 'var(--accent-light)' : 'var(--text-3)',
                       cursor: 'pointer',
-                      transition: 'all 0.15s ease',
+                      transition: 'all 0.18s ease',
+                      fontWeight: isSelected ? 700 : 500,
                     }}
                   >
                     {q.subject}
@@ -379,49 +353,51 @@ export function HeroSection({ onEnterApp }: HeroSectionProps) {
 
           {/* Active Question Prompt Bar */}
           <div style={{
-            padding: '14px 18px',
-            background: 'rgba(255, 255, 255, 0.015)',
-            borderBottom: '1px solid rgba(255, 255, 255, 0.05)',
+            padding: '16px 20px',
+            background: 'var(--surface)',
+            borderBottom: '1px solid var(--border)',
             display: 'flex',
             alignItems: 'flex-start',
-            gap: 12,
+            gap: 14,
           }}>
             <span style={{
               fontFamily: 'JetBrains Mono, monospace',
-              fontSize: 11,
-              fontWeight: 600,
-              padding: '2px 8px',
-              borderRadius: 4,
-              background: 'rgba(109, 94, 245, 0.12)',
-              color: 'var(--accent-h)',
+              fontSize: 11.5,
+              fontWeight: 700,
+              padding: '3px 10px',
+              borderRadius: 6,
+              background: 'var(--accent-dim)',
+              color: 'var(--accent-light)',
+              border: '1px solid rgba(99, 102, 241, 0.25)',
               whiteSpace: 'nowrap',
-              marginTop: 2,
+              marginTop: 1,
             }}>
               {selectedQuery.exam}
             </span>
-            <div style={{ flex: 1, fontSize: 13.5, color: 'var(--text)', fontWeight: 500, lineHeight: 1.5 }}>
+            <div style={{ flex: 1, fontSize: 14, color: 'var(--text)', fontWeight: 550, lineHeight: 1.55 }}>
               {selectedQuery.question}
             </div>
           </div>
 
-          {/* Console Body: 2-Column Split (Derivation on Left, Telemetry & SM-2 on Right) */}
+          {/* Console Body: 2-Column Split */}
           <div style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
           }}>
-            {/* Left: Step-by-Step Derivation */}
-            <div style={{ padding: '20px', borderRight: '1px solid rgba(255, 255, 255, 0.06)' }}>
+            {/* Left: Mathematical Derivation */}
+            <div style={{ padding: 'clamp(14px, 4vw, 22px)' }}>
               <div style={{
                 fontFamily: 'JetBrains Mono, monospace',
                 fontSize: 11,
                 color: 'var(--text-3)',
-                marginBottom: 14,
+                marginBottom: 16,
                 letterSpacing: '0.04em',
                 display: 'flex',
                 alignItems: 'center',
-                gap: 6,
+                gap: 7,
+                fontWeight: 600,
               }}>
-                <CheckCircle2 size={13} color="var(--emerald)" />
+                <CheckCircle2 size={14} color="var(--emerald)" />
                 <span>VERIFIED MATHEMATICAL PROOF (ZERO HALLUCINATION)</span>
               </div>
 
@@ -429,18 +405,19 @@ export function HeroSection({ onEnterApp }: HeroSectionProps) {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 18 }}>
                 {selectedQuery.derivation.steps.map((s, idx) => (
                   <div key={idx} style={{
-                    padding: '10px 12px',
-                    borderRadius: 6,
-                    background: 'rgba(255, 255, 255, 0.02)',
-                    border: '1px solid rgba(255, 255, 255, 0.04)',
+                    padding: '12px 14px',
+                    borderRadius: 8,
+                    background: 'var(--surface-2)',
+                    border: '1px solid var(--border)',
                   }}>
-                    <div style={{ fontSize: 11.5, color: 'var(--text-3)', marginBottom: 4 }}>{s.label}</div>
+                    <div style={{ fontSize: 11.5, color: 'var(--text-3)', marginBottom: 4, fontWeight: 550 }}>{s.label}</div>
                     <code style={{
                       fontFamily: 'JetBrains Mono, monospace',
                       fontSize: 12.5,
                       color: 'var(--text)',
                       display: 'block',
                       whiteSpace: 'pre-wrap',
+                      lineHeight: 1.5,
                     }}>
                       {s.math}
                     </code>
@@ -450,73 +427,74 @@ export function HeroSection({ onEnterApp }: HeroSectionProps) {
 
               {/* Boxed Final Answer */}
               <div style={{
-                padding: '12px 14px',
-                borderRadius: 6,
-                background: 'rgba(16, 185, 129, 0.06)',
-                border: '1px solid rgba(16, 185, 129, 0.25)',
+                padding: '14px 16px',
+                borderRadius: 8,
+                background: 'var(--emerald-dim)',
+                border: '1px solid rgba(16, 185, 129, 0.3)',
                 marginBottom: 14,
               }}>
-                <div style={{ fontSize: 11, color: 'var(--emerald)', fontWeight: 600, letterSpacing: '0.04em', marginBottom: 2 }}>
-                  EXACT RESULT
+                <div style={{ fontSize: 11, color: 'var(--emerald)', fontWeight: 700, letterSpacing: '0.04em', marginBottom: 3 }}>
+                  EXACT GROUNDED RESULT
                 </div>
-                <div style={{ fontSize: 13, fontWeight: 700, color: '#ffffff' }}>
+                <div style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--text)' }}>
                   {selectedQuery.derivation.finalAnswer}
                 </div>
               </div>
 
               {/* Trap Warning */}
               <div style={{
-                padding: '10px 12px',
-                borderRadius: 6,
-                background: 'rgba(245, 158, 11, 0.05)',
-                border: '1px solid rgba(245, 158, 11, 0.2)',
+                padding: '12px 14px',
+                borderRadius: 8,
+                background: 'var(--amber-dim)',
+                border: '1px solid rgba(245, 158, 11, 0.25)',
                 display: 'flex',
                 alignItems: 'flex-start',
-                gap: 8,
+                gap: 10,
               }}>
-                <AlertTriangle size={15} color="var(--amber)" style={{ flexShrink: 0, marginTop: 2 }} />
-                <div style={{ fontSize: 11.5, color: 'var(--text-2)', lineHeight: 1.5 }}>
+                <AlertTriangle size={16} color="var(--amber)" style={{ flexShrink: 0, marginTop: 1 }} />
+                <div style={{ fontSize: 12, color: 'var(--text-2)', lineHeight: 1.5 }}>
                   {selectedQuery.derivation.trapWarning}
                 </div>
               </div>
             </div>
 
             {/* Right: Real-time Vector Grounding & SM-2 Feedback */}
-            <div style={{ padding: '20px', background: 'rgba(0, 0, 0, 0.2)' }}>
+            <div style={{ padding: '22px', background: 'var(--surface-card)' }}>
               {/* Vector Grounding Box */}
-              <div style={{ marginBottom: 22 }}>
+              <div style={{ marginBottom: 24 }}>
                 <div style={{
                   fontFamily: 'JetBrains Mono, monospace',
                   fontSize: 11,
                   color: 'var(--text-3)',
-                  marginBottom: 10,
+                  marginBottom: 12,
                   letterSpacing: '0.04em',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: 6,
+                  gap: 7,
+                  fontWeight: 600,
                 }}>
-                  <Database size={13} color="var(--accent-h)" />
+                  <Database size={14} color="var(--accent-light)" />
                   <span>PGVECTOR RETRIEVAL AUDIT</span>
                 </div>
 
                 <div style={{
-                  padding: '12px',
-                  borderRadius: 6,
-                  background: 'rgba(255, 255, 255, 0.02)',
-                  border: '1px solid rgba(255, 255, 255, 0.05)',
-                  fontSize: 12,
+                  padding: '14px',
+                  borderRadius: 8,
+                  background: 'var(--surface-2)',
+                  border: '1px solid var(--border)',
+                  fontSize: 12.5,
                   fontFamily: 'JetBrains Mono, monospace',
                   display: 'flex',
                   flexDirection: 'column',
-                  gap: 8,
+                  gap: 10,
                 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                     <span style={{ color: 'var(--text-3)' }}>Cosine Match:</span>
-                    <span style={{ color: 'var(--emerald)', fontWeight: 600 }}>{selectedQuery.retrieval.cosine}</span>
+                    <span style={{ color: 'var(--emerald)', fontWeight: 700 }}>{selectedQuery.retrieval.cosine}</span>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                     <span style={{ color: 'var(--text-3)' }}>Context Source:</span>
-                    <span style={{ color: 'var(--text-2)', textAlign: 'right', maxWidth: 190, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <span style={{ color: 'var(--text)', textAlign: 'right', maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {selectedQuery.retrieval.source}
                     </span>
                   </div>
@@ -533,44 +511,45 @@ export function HeroSection({ onEnterApp }: HeroSectionProps) {
                   fontFamily: 'JetBrains Mono, monospace',
                   fontSize: 11,
                   color: 'var(--text-3)',
-                  marginBottom: 10,
+                  marginBottom: 12,
                   letterSpacing: '0.04em',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: 6,
+                  gap: 7,
+                  fontWeight: 600,
                 }}>
-                  <RotateCcw size={13} color="var(--sky)" />
+                  <RotateCcw size={14} color="var(--sky)" />
                   <span>SUPERMEMO SM-2 INTERVAL FORECASTER</span>
                 </div>
 
                 <div style={{
-                  padding: '14px',
-                  borderRadius: 6,
-                  background: 'rgba(56, 189, 248, 0.03)',
-                  border: '1px solid rgba(56, 189, 248, 0.12)',
-                  marginBottom: 14,
+                  padding: '16px',
+                  borderRadius: 8,
+                  background: 'var(--sky-dim)',
+                  border: '1px solid rgba(56, 189, 248, 0.25)',
+                  marginBottom: 16,
                 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                    <span style={{ fontSize: 11.5, color: 'var(--text-2)' }}>Projected Next Review:</span>
+                    <span style={{ fontSize: 12.5, color: 'var(--text-2)' }}>Projected Next Review:</span>
                     <span style={{
                       fontFamily: 'JetBrains Mono, monospace',
-                      fontSize: 14,
-                      fontWeight: 700,
+                      fontSize: 16,
+                      fontWeight: 800,
                       color: 'var(--sky)',
                     }}>
                       {simulatedInterval}
                     </span>
                   </div>
-                  <div style={{ fontSize: 11, color: 'var(--text-3)', lineHeight: 1.4 }}>
+                  <div style={{ fontSize: 11.5, color: 'var(--text-3)', lineHeight: 1.5 }}>
                     Ease Factor: {selectedQuery.sm2.easeFactor.toFixed(2)} • Repetition: #{selectedQuery.sm2.repetition}
                   </div>
                 </div>
 
                 {/* Simulated Feedback Buttons */}
-                <div style={{ fontSize: 11, color: 'var(--text-3)', marginBottom: 8 }}>
+                <div style={{ fontSize: 11.5, color: 'var(--text-3)', marginBottom: 10, fontWeight: 550 }}>
                   Simulate SM-2 rating on this concept:
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(64px, 1fr))', gap: 6 }}>
                   {[
                     { label: 'Again', next: '<10m', color: 'var(--rose)' },
                     { label: 'Hard', next: '+1d', color: 'var(--amber)' },
@@ -581,68 +560,37 @@ export function HeroSection({ onEnterApp }: HeroSectionProps) {
                       key={b.label}
                       onClick={() => setSimulatedInterval(b.next)}
                       style={{
-                        padding: '6px 4px',
-                        borderRadius: 4,
-                        border: '1px solid rgba(255, 255, 255, 0.07)',
-                        background: 'rgba(255, 255, 255, 0.02)',
+                        padding: '8px 4px',
+                        borderRadius: 6,
+                        border: '1px solid var(--border)',
+                        background: 'var(--surface-2)',
                         color: b.color,
-                        fontSize: 11,
+                        fontSize: 11.5,
                         fontFamily: 'JetBrains Mono, monospace',
-                        fontWeight: 600,
+                        fontWeight: 700,
                         cursor: 'pointer',
                         textAlign: 'center',
-                        transition: 'background 0.15s ease',
+                        transition: 'all 0.18s ease',
                       }}
-                      onMouseEnter={e => e.currentTarget.style.background = 'rgba(255, 255, 255, 0.06)'}
-                      onMouseLeave={e => e.currentTarget.style.background = 'rgba(255, 255, 255, 0.02)'}
+                      onMouseEnter={e => {
+                        e.currentTarget.style.borderColor = b.color;
+                        e.currentTarget.style.transform = 'translateY(-1px)';
+                      }}
+                      onMouseLeave={e => {
+                        e.currentTarget.style.borderColor = 'var(--border)';
+                        e.currentTarget.style.transform = 'translateY(0)';
+                      }}
                     >
                       <div>{b.label}</div>
-                      <div style={{ fontSize: 10, color: 'var(--text-3)', fontWeight: 400 }}>{b.next}</div>
+                      <div style={{ fontSize: 10.5, color: 'var(--text-3)', fontWeight: 500 }}>{b.next}</div>
                     </button>
                   ))}
                 </div>
               </div>
             </div>
           </div>
-
-          {/* Console Bottom Status Footer */}
-          <div style={{
-            padding: '8px 16px',
-            background: 'rgba(0, 0, 0, 0.4)',
-            borderTop: '1px solid rgba(255, 255, 255, 0.05)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            fontFamily: 'JetBrains Mono, monospace',
-            fontSize: 11,
-            color: 'var(--text-3)',
-          }}>
-            <div style={{ display: 'flex', gap: 14 }}>
-              <span>LATENCY: 142ms</span>
-              <span>STATE: POSTGRESQL // NEON POOLED</span>
-            </div>
-            <button
-              onClick={onEnterApp}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                color: 'var(--accent-h)',
-                cursor: 'pointer',
-                fontFamily: 'JetBrains Mono, monospace',
-                fontSize: 11,
-                display: 'flex',
-                alignItems: 'center',
-                gap: 4,
-              }}
-            >
-              <span>OPEN WORKSPACE TO SOLVE ANY QUERY</span>
-              <ArrowRight size={11} />
-            </button>
-          </div>
         </div>
-
       </div>
     </section>
   );
 }
-export default HeroSection;
